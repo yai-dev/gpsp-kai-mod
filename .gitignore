@@ -8,17 +8,17 @@
 
 # Build outputs.
 build/
-obj/
+dist/
 *.o
 *.elf
 *_strip.elf
 PARAM.SFO
 EBOOT.PBP
 *.PBP
-prx/*/*.prx
-prx/dvemgr/exports.c
-prx/homehookprx/homehook.c
-prx/systembuttons_prx/SystemButtons.c
+src/psp/prx/*/*.prx
+src/psp/prx/dvemgr/exports.c
+src/psp/prx/homehookprx/homehook.c
+src/psp/prx/systembuttons_prx/SystemButtons.c
 
 # Runtime files created on PSP or during local debugging.
 gpsp.cfg

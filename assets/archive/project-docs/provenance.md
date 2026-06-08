@@ -9,12 +9,12 @@ UnOfficial gpSP kai 3.4 test 4 build 225
 
 The original source lineage is documented in:
 
-- `documents/readme_original.txt`
-- `documents/readme_jp.txt`
-- `readme_kai_jp.html`
+- `assets/archive/documents/readme_original.txt`
+- `assets/archive/documents/readme_jp.txt`
+- `assets/archive/release-notes/readme_kai_jp.html`
 
-The project is distributed under the GNU GPL. Keep `documents/gpl-2.0.txt`
-with source distributions.
+The project is distributed under the GNU GPL. Keep root `LICENSE` with source
+distributions.
 
 ## Historical Payload
 

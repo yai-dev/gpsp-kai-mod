@@ -1,7 +1,7 @@
 TARGET = homehook
 OBJS = main.o sceCtrl_driver.o
 
-PROJECT_ROOT = ../..
+PROJECT_ROOT = ../../../..
 GENERATED_DIR ?= $(PROJECT_ROOT)/build/generated
 PRX_OUT_DIR ?= $(PROJECT_ROOT)/build/prx
 
