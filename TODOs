@@ -39,10 +39,6 @@ Each item includes the local reason inferred from nearby code.
       output, which is timing-sensitive and should be verified on PSP output
       modes.
 
-- [ ] `src/gui.c:1798` - Boot mode menu option.
-      Reason: `GAME CART` and `GBA BIOS` are exposed as user choices, but the
-      supported runtime behavior is not documented in the menu code.
-
 - [ ] `src/gui.c:1808` - Disabled brightness option.
       Reason: brightness is still present as a menu option under `#if 0`, so it
       is either unfinished or intentionally removed without a decision recorded.

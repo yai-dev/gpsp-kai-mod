@@ -786,7 +786,7 @@
 
 # MSG_MISC_MENU_4
 #Boot Mode : %s
-!Boot Mode : %s
+!GBA Start : %s
 
 # MSG_MISC_MENU_5
 #Brightness : %d
@@ -815,12 +815,20 @@
 # MSG_MISC_MENU_HELP_4
 #Boot Mode
 !\n\n\n\n
-!Boot Mode
+!Choose where the emulated GBA starts. Game Pak is recommended; BIOS requires gba_bios.bin.
 
 # MSG_MISC_MENU_HELP_5
 #Brightness
 !\n\n\n\n
 !Brightness
+
+# MSG_BOOT_MODE_GAME_PAK
+#Game Pak
+!Game Pak
+
+# MSG_BOOT_MODE_BIOS
+#BIOS
+!BIOS
 
 # MSG_NON_LOAD_GAME
 #No game loaded yet

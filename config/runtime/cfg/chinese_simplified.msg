@@ -784,7 +784,7 @@
 
 # MSG_MISC_MENU_4
 #Boot Mode : %s
-!启动模式: %s
+!GBA 启动: %s
 
 # MSG_MISC_MENU_5
 #Brightness : %d
@@ -813,12 +813,20 @@
 # MSG_MISC_MENU_HELP_4
 #Boot Mode
 !\n\n\n\n
-!启动模式
+!选择模拟的 GBA 从哪里启动。推荐使用游戏卡带；BIOS 需要 gba_bios.bin。
 
 # MSG_MISC_MENU_HELP_5
 #Brightness
 !\n\n\n\n
 !亮度
+
+# MSG_BOOT_MODE_GAME_PAK
+#Game Pak
+!游戏卡带
+
+# MSG_BOOT_MODE_BIOS
+#BIOS
+!BIOS
 
 # MSG_NON_LOAD_GAME
 #No game loaded yet

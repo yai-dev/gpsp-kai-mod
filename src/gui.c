@@ -1720,8 +1720,8 @@ u32 menu(u16 *original_screen)
 
   char *boot_mode_options[] =
   {
-      "GAME CART",
-      "GBA BIOS"
+      msg[MSG_BOOT_MODE_GAME_PAK],
+      msg[MSG_BOOT_MODE_BIOS]
   };
 
 #ifdef USE_C_CORE
@@ -1795,7 +1795,7 @@ u32 menu(u16 *original_screen)
 
     STRING_SELECTION_OPTION(language_mode, msg[MSG_MISC_MENU_2], language_options, &g_gpsp_config.language, 2, msg[MSG_MISC_MENU_HELP_2], 4),
 
-    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_4], boot_mode_options, &g_gpsp_config.boot_mode, 2, msg[MSG_MISC_MENU_HELP_4], 7), /* TODO */
+    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_4], boot_mode_options, &g_gpsp_config.boot_mode, 2, msg[MSG_MISC_MENU_HELP_4], 7),
 
 #ifdef USE_C_CORE
     STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_0], emulate_core_options, &g_gpsp_config.emulate_core , 2, msg[MSG_MISC_MENU_HELP_0], 9),
