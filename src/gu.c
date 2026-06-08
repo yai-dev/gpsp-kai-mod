@@ -400,6 +400,12 @@ void clear_screen(u16 color)
 u16 *copy_screen()
 {
   u16 *copy = malloc(240 * 160 * 2);
+  if(!copy)
+  {
+    runtime_log_printf("copy_screen failed malloc");
+    return NULL;
+  }
+
   memcpy(copy, screen_address, 240 * 160 * 2);
   return copy;
 }

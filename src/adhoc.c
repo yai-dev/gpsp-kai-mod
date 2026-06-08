@@ -51,6 +51,13 @@
 
 #define PRODUCT "UOgpSPkai"
 
+#define MATCHING_JOINED      PSP_ADHOC_MATCHING_EVENT_HELLO
+#define MATCHING_SELECTED    PSP_ADHOC_MATCHING_EVENT_JOIN
+#define MATCHING_REJECTED    PSP_ADHOC_MATCHING_EVENT_REJECT
+#define MATCHING_CANCELED    PSP_ADHOC_MATCHING_EVENT_CANCEL
+#define MATCHING_ESTABLISHED PSP_ADHOC_MATCHING_EVENT_COMPLETE
+#define MATCHING_DISCONNECT  PSP_ADHOC_MATCHING_EVENT_DISCONNECT
+
 /*--------------------------------------------------------
   Function parameters
 --------------------------------------------------------*/
@@ -120,6 +127,7 @@ volatile static u32 s_net_thread_exit_flag;
  Local functions
  ***************************************************************************/
 static int net_thread(SceSize args, void *argp);
+int adhoc_sync(void);
 void adhoc_multi();
 
 /*--------------------------------------------------------
@@ -275,12 +283,14 @@ static u32 GetPspEntry(unsigned char *l_mac, char *name)
 /*--------------------------------------------------------
  Matching callback
  --------------------------------------------------------*/
-static void matching_callback(int unk1, int event, unsigned char *l_mac, int optLen, char *optData)
+static void matching_callback(int unk1, int event, unsigned char *l_mac, int optLen, void *optData)
   {
+    char *data = (char *)optData;
+
     switch (event)
       {
         case MATCHING_JOINED:
-          add_psp(l_mac, optData, optLen);
+          add_psp(l_mac, data, optLen);
           break;
 
         case MATCHING_DISCONNECT:
@@ -291,7 +301,8 @@ static void matching_callback(int unk1, int event, unsigned char *l_mac, int opt
           unk1 = unk1;
           match_event = event;
           match_opt_len = optLen;
-          strncpy(match_opt_data, optData, optLen);
+          if (data && optLen > 0)
+            strncpy(match_opt_data, data, optLen);
           memcpy(mac, l_mac, sizeof(char) * 6);
           match_changed = 1;
           break;
@@ -358,7 +369,7 @@ u32 adhoc_init(const char *l_matching_data)
   memset(mac, 0, sizeof(mac));
   memset(mymac, 0, sizeof(mymac));
 
-  sprintf((char *)product.product, PRODUCT);
+  memcpy(product.product, PRODUCT, sizeof(product.product));
   product.unknown = 0;
 
   clear_psp_list();
@@ -380,7 +391,7 @@ u32 adhoc_init(const char *l_matching_data)
       if ((error = sceNetAdhocctlInit(0x2000, 0x20, &product)) == 0)
       {
         update_progress();
-        if ((error = sceNetAdhocctlConnect((int *)unknown)) == 0)
+        if ((error = sceNetAdhocctlConnect(unknown)) == 0)
         {
           update_progress();
           do
@@ -554,7 +565,7 @@ static int adhoc_start_p2p(void)
   sprintf(message, "CONNECTING_TO_%s", server ? "CLIENT" : "SERVER");
   adhoc_init_progress(4, message);
 
-  if ((error = sceNetAdhocctlConnect((int *)ssid)) == 0)
+  if ((error = sceNetAdhocctlConnect((const char *)ssid)) == 0)
   {
     update_progress();
     do
@@ -631,7 +642,7 @@ u32 adhoc_select(void)
   int currentState = PSP_LISTING;
   int prev_max = 0;
   int update = 1;
-  char l_mac[6];
+  unsigned char l_mac[6];
   char name[64];
   char temp[64];
   char title[256];

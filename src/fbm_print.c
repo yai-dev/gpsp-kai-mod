@@ -190,6 +190,11 @@ int fbm_getwidth(char *str)
   return width;
 }
 
+int fbm_getheight(void)
+{
+  return fbmControl[0].height ? fbmControl[0].height : 10;
+}
+
 /*------------------------------------------------------
   Write text to the selected framebuffer
   Print String: Base VRAM Addr + XY Pixel

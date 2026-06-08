@@ -192,6 +192,7 @@ char gamepak_title[13];
 char gamepak_code[5];
 char gamepak_maker[3];
 char gamepak_filename[MAX_FILE];
+char gamepak_base_filename[MAX_FILE];
 char gamepak_filename_full_path[MAX_PATH];
 u32 gamepak_crc32;
 
@@ -207,6 +208,93 @@ gamepak_swap_entry_type *gamepak_memory_map;
 FILE_TAG_TYPE gamepak_file_large = -1;
 
 u32 direct_map_vram = 0;
+
+static u32 is_ascii_safe_filename(char *name)
+{
+  u8 *current = (u8 *)name;
+
+  while(*current)
+  {
+    if(*current >= 0x80)
+      return 0;
+
+    current++;
+  }
+
+  return 1;
+}
+
+static void append_safe_identifier_char(char *buffer, u32 buffer_size, u32 *offset,
+ char value)
+{
+  if(*offset >= (buffer_size - 1))
+    return;
+
+  if(((value >= 'A') && (value <= 'Z')) ||
+   ((value >= 'a') && (value <= 'z')) ||
+   ((value >= '0') && (value <= '9')))
+  {
+    buffer[(*offset)++] = value;
+  }
+  else if((value == ' ') || (value == '-') || (value == '_'))
+  {
+    if((*offset > 0) && (buffer[*offset - 1] != '_'))
+      buffer[(*offset)++] = '_';
+  }
+}
+
+static void append_safe_identifier(char *buffer, u32 buffer_size, u32 *offset,
+ char *value)
+{
+  while(*value)
+  {
+    append_safe_identifier_char(buffer, buffer_size, offset, *value);
+    value++;
+  }
+}
+
+static void update_gamepak_base_filename(char *source_name)
+{
+  char base_name[MAX_FILE];
+  char *dot_position;
+  u32 offset = 0;
+
+  if(is_ascii_safe_filename(source_name))
+  {
+    snprintf(gamepak_base_filename, sizeof(gamepak_base_filename), "%s", source_name);
+    return;
+  }
+
+  base_name[0] = 0;
+  append_safe_identifier(base_name, sizeof(base_name), &offset, gamepak_title);
+  append_safe_identifier_char(base_name, sizeof(base_name), &offset, '_');
+  append_safe_identifier(base_name, sizeof(base_name), &offset, gamepak_code);
+  append_safe_identifier_char(base_name, sizeof(base_name), &offset, '_');
+  append_safe_identifier(base_name, sizeof(base_name), &offset, gamepak_maker);
+
+  while(offset > 0 && base_name[offset - 1] == '_')
+    offset--;
+
+  if(offset == 0)
+  {
+    snprintf(base_name, sizeof(base_name), "gamepak");
+  }
+  else
+  {
+    base_name[offset] = 0;
+  }
+
+  dot_position = strrchr(source_name, '.');
+  if(dot_position)
+    snprintf(gamepak_base_filename, sizeof(gamepak_base_filename), "%s%s",
+     base_name, dot_position);
+  else
+    snprintf(gamepak_base_filename, sizeof(gamepak_base_filename), "%s",
+     base_name);
+
+  runtime_log_printf("gamepak base filename display=%s base=%s",
+   source_name, gamepak_base_filename);
+}
 
 // Writes to these respective locations should trigger an update
 // so the related subsystem may react to it.
@@ -2546,17 +2634,56 @@ s32 load_game_config(char *gamepak_title, char *gamepak_code, char *gamepak_make
 }
 
 #define LOAD_ON_MEMORY -1
+#define LOAD_ON_RAW_FAT -2
 
 s32 load_gamepak_raw(char *name)
 {
   FILE_ID gamepak_file;
 
   chdir(rom_path);
+  if(raw_fat_selected_file_matches(rom_path, name))
+  {
+    u32 gamepak_size = raw_fat_selected_file_size();
+    runtime_log_printf("load_gamepak_raw raw_fat name=%s size=%u buffer_size=%u",
+     name, gamepak_size, gamepak_ram_buffer_size);
+
+    if(gamepak_size <= gamepak_ram_buffer_size)
+    {
+      if(raw_fat_read_selected_file(0, gamepak_rom, gamepak_size) < 0)
+      {
+        runtime_log_printf("load_gamepak_raw raw_fat read full failed name=%s", name);
+        chdir(main_path);
+        return -1;
+      }
+
+      gamepak_file_large = LOAD_ON_MEMORY;
+    }
+    else
+    {
+      if(raw_fat_read_selected_file(0, gamepak_rom, 0x100) < 0)
+      {
+        runtime_log_printf("load_gamepak_raw raw_fat read header failed name=%s", name);
+        chdir(main_path);
+        return -1;
+      }
+
+      gamepak_file_large = LOAD_ON_RAW_FAT;
+    }
+
+    chdir(main_path);
+    runtime_log_printf("load_gamepak_raw raw_fat success name=%s size=%u",
+     name, gamepak_size);
+    return gamepak_size;
+  }
+
+  runtime_log_printf("load_gamepak_raw open name=%s rom_path=%s", name, rom_path);
   FILE_OPEN(gamepak_file, name, READ);
 
   if(FILE_CHECK_VALID(gamepak_file))
   {
     u32 gamepak_size = file_length(name);
+    runtime_log_printf("load_gamepak_raw opened name=%s size=%u buffer_size=%u",
+     name, gamepak_size, gamepak_ram_buffer_size);
 
     // If it's a big file size keep it don't close it, we'll
     // probably want to load it later
@@ -2578,9 +2705,12 @@ s32 load_gamepak_raw(char *name)
     }
 
     chdir(main_path);
+    runtime_log_printf("load_gamepak_raw success name=%s size=%u", name, gamepak_size);
     return gamepak_size;
   }
 
+  runtime_log_printf("load_gamepak_raw failed name=%s rom_path=%s fd=%d",
+   name, rom_path, gamepak_file);
   return -1;
 }
 
@@ -2594,6 +2724,13 @@ s32 load_gamepak(char *name)
     FILE_CLOSE(gamepak_file_large);
 
   gamepak_file_large = -1;
+  runtime_log_printf("load_gamepak begin name=%s", name);
+
+  if(dot_position == NULL)
+  {
+    runtime_log_printf("load_gamepak failed missing extension name=%s", name);
+    return -1;
+  }
 
   if(!strcasecmp(dot_position, ".zip"))
   {
@@ -2608,18 +2745,12 @@ s32 load_gamepak(char *name)
     init_progress(5, msg[MSG_LOAD_ROM]);  // TODO
     file_size = load_gamepak_raw(name);
   }
+  runtime_log_printf("load_gamepak file_size=%d name=%s", file_size, name);
   update_progress();
 
   if(file_size != -1)
   {
     gamepak_size = (file_size + 0x7FFF) & ~0x7FFF;
-
-    strcpy(gamepak_filename, name);
-//    strncpy(backup_filename, name, MAX_FILE);
-    change_ext(gamepak_filename, backup_filename, ".sav");
-
-    load_backup(backup_filename);
-    update_progress();
 
     memcpy(gamepak_title, gamepak_rom + 0xA0, 12);
     memcpy(gamepak_code, gamepak_rom + 0xAC, 4);
@@ -2627,6 +2758,10 @@ s32 load_gamepak(char *name)
     gamepak_title[12] = 0;
     gamepak_code[4] = 0;
     gamepak_maker[2] = 0;
+    strcpy(gamepak_filename, name);
+    update_gamepak_base_filename(name);
+    runtime_log_printf("load_gamepak header title=\"%s\" code=\"%s\" maker=\"%s\" crc32=%08X",
+     gamepak_title, gamepak_code, gamepak_maker, (unsigned int)gamepak_crc32);
 
     if (gamepak_file_large == LOAD_ON_MEMORY)
       gamepak_crc32 = crc32(gamepak_crc32, gamepak_rom, file_size);
@@ -2635,20 +2770,27 @@ s32 load_gamepak(char *name)
 
     mem_save_flag = 0;
 
+    change_ext(gamepak_base_filename, backup_filename, ".sav");
+    runtime_log_printf("load_gamepak backup filename=%s", backup_filename);
+    load_backup(backup_filename);
+    update_progress();
+
     load_game_config(gamepak_title, gamepak_code, gamepak_maker);
     update_progress();
     load_game_config_file();
     update_progress();
 
-    change_ext(gamepak_filename, cheats_filename, ".cht");
+    change_ext(gamepak_base_filename, cheats_filename, ".cht");
     add_cheats(cheats_filename);
     update_progress();
 
     show_progress(msg[MSG_LOAD_ROM_OK]);  // TODO
 
+    runtime_log_printf("load_gamepak success name=%s", name);
     return 0;
   }
 
+  runtime_log_printf("load_gamepak failed name=%s", name);
   return -1;
 }
 
@@ -2658,6 +2800,7 @@ s32 load_bios(char *name)
   u8 md5[16];
   FILE_ID bios_file;
   FILE_OPEN(bios_file, name, READ);
+  runtime_log_printf("load_bios open name=%s fd=%d", name, bios_file);
 
   if(FILE_CHECK_VALID(bios_file))
   {
@@ -2665,11 +2808,18 @@ s32 load_bios(char *name)
     FILE_CLOSE(bios_file);
     sceKernelUtilsMd5Digest(bios_rom, 0x4000, md5);
     if ((memcmp(md5,gba_md5,16) == 0) || (memcmp(md5,nds_md5,16) == 0))
+    {
+      runtime_log_printf("load_bios md5 ok");
       return 0;
+    }
     else
+    {
+      runtime_log_printf("load_bios md5 mismatch");
       return -2;
+    }
   }
 
+  runtime_log_printf("load_bios missing name=%s", name);
   return -1;
 }
 
@@ -3379,8 +3529,16 @@ u8 *load_gamepak_page(u32 physical_index)
 
 //  FILE_OPEN(gamepak_file_large, gamepak_filename_full_path, READ);
 
-  FILE_SEEK(gamepak_file_large, physical_index * (32 * 1024), SEEK_SET);
-  FILE_READ(gamepak_file_large, swap_location, (32 * 1024));
+  if(gamepak_file_large == LOAD_ON_RAW_FAT)
+  {
+    raw_fat_read_selected_file(physical_index * (32 * 1024), swap_location,
+     (32 * 1024));
+  }
+  else
+  {
+    FILE_SEEK(gamepak_file_large, physical_index * (32 * 1024), SEEK_SET);
+    FILE_READ(gamepak_file_large, swap_location, (32 * 1024));
+  }
 
 //  FILE_CLOSE(gamepak_file_large);
 
@@ -3813,11 +3971,19 @@ u32 save_state(char *savestate_filename, u16 *screen_capture, u32 slot_num)
   FILE_ID savestate_file;
   char buf[256];
 
+  runtime_log_printf("save_state begin filename=%s slot=%u screen=%p",
+   savestate_filename, (unsigned int)slot_num, screen_capture);
   pause_sound(1);
 
   sprintf(buf, msg[MSG_SAVE_STATE_No], (int)slot_num);
+  runtime_log_printf("save_state before yesno");
   if(yesno_dialog(buf) == 1)
+  {
+    runtime_log_printf("save_state cancelled");
+    pause_sound(0);
     return 0;
+  }
+  runtime_log_printf("save_state confirmed");
 
   if (g_default_save_dir[0] != '\0') {
     sprintf(savestate_path, "%s/%s", g_default_save_dir, savestate_filename);
@@ -3826,13 +3992,16 @@ u32 save_state(char *savestate_filename, u16 *screen_capture, u32 slot_num)
   {
     strcpy(savestate_path, savestate_filename);
   }
+  runtime_log_printf("save_state path=%s", savestate_path);
 
   g_state_buffer_ptr = savestate_write_buffer;
 
   u64 current_time;
   ScePspDateTime current_time_fix;
+  runtime_log_printf("save_state before progress");
   init_progress(9, msg[MSG_SAVE_STATE]);
 
+  runtime_log_printf("save_state before header copy");
   FILE_WRITE_MEM_VARIABLE(g_state_buffer_ptr, g_state_str);
   FILE_WRITE_MEM_VARIABLE(g_state_buffer_ptr, g_state_ver);
 
@@ -3845,15 +4014,25 @@ u32 save_state(char *savestate_filename, u16 *screen_capture, u32 slot_num)
   FILE_WRITE_MEM_VARIABLE(g_state_buffer_ptr, current_time);
   update_progress();
 
+  runtime_log_printf("save_state before savestate_block");
   savestate_block(write_mem, 0x00010000);
+  runtime_log_printf("save_state after savestate_block");
 
   if (slot_num != MEM_STATE_NUM)
   {
     FILE_OPEN(savestate_file, savestate_path, WRITE);
+    runtime_log_printf("save_state open fd=%d path=%s", savestate_file, savestate_path);
     if(FILE_CHECK_VALID(savestate_file))
     {
-      FILE_WRITE(savestate_file, savestate_write_buffer, sizeof(savestate_write_buffer));
+      s32 write_result = FILE_WRITE(savestate_file, savestate_write_buffer,
+       sizeof(savestate_write_buffer));
+      runtime_log_printf("save_state write result=%d size=%u",
+       write_result, (unsigned int)sizeof(savestate_write_buffer));
       FILE_CLOSE(savestate_file);
+    }
+    else
+    {
+      runtime_log_printf("save_state open failed fd=%d", savestate_file);
     }
   }
 

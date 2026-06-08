@@ -61,6 +61,7 @@ s32 load_file_zip(char *filename)
   u32 write_tmp_flag = NO;
   u32 use_vram;
 
+  runtime_log_printf("load_file_zip begin filename=%s", filename);
   use_vram = NO;
 
   zip_buffer_size = 16 * 1024 * 1024;
@@ -84,7 +85,10 @@ s32 load_file_zip(char *filename)
   FILE_OPEN(fd, filename, READ);
 
   if(!FILE_CHECK_VALID(fd))
+  {
+    runtime_log_printf("load_file_zip open failed filename=%s fd=%d", filename, fd);
     return -1;
+  }
 
   {
     FILE_READ(fd, &data, sizeof(struct SZIPFileHeader));
@@ -214,5 +218,6 @@ outcode:
     free(cbuffer);
 
   chdir(main_path);
+  runtime_log_printf("load_file_zip result=%d filename=%s", retval, filename);
   return retval;
 }

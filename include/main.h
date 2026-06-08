@@ -175,7 +175,7 @@ extern volatile u32 real_frame_count;
 extern u32 virtual_frame_count;
 extern int date_format;
 extern MODEL_TYPE psp_model;
-extern char *lang[12];
+extern char *lang[2];
 extern u32 g_use_home;
 
 /******************************************************************************
@@ -199,4 +199,3 @@ u32 file_length(const char *filename);
 MODEL_TYPE get_model();
 
 #endif /* MAIN_H */
-

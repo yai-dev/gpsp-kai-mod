@@ -1767,6 +1767,55 @@ int sjis_to_utf8(const void *sjis_text, void *buf)
 	return i;
 }
 
+static int is_valid_utf8_text(const unsigned char *src)
+{
+	while (*src)
+	{
+		if (*src < 0x80)
+		{
+			src++;
+		}
+		else if ((*src & 0xe0) == 0xc0)
+		{
+			if ((src[1] & 0xc0) != 0x80)
+				return 0;
+			src += 2;
+		}
+		else if ((*src & 0xf0) == 0xe0)
+		{
+			if ((src[1] & 0xc0) != 0x80 || (src[2] & 0xc0) != 0x80)
+				return 0;
+			src += 3;
+		}
+		else if ((*src & 0xf8) == 0xf0)
+		{
+			if ((src[1] & 0xc0) != 0x80 || (src[2] & 0xc0) != 0x80 ||
+			 (src[3] & 0xc0) != 0x80)
+				return 0;
+			src += 4;
+		}
+		else
+		{
+			return 0;
+		}
+	}
+
+	return 1;
+}
+
+int filename_to_utf8(const void *filename, void *buf)
+{
+	const char *src = (const char *)filename;
+
+	if (is_valid_utf8_text((const unsigned char *)src))
+	{
+		strcpy((char *)buf, src);
+		return strlen(src);
+	}
+
+	return sjis_to_utf8(filename, buf);
+}
+
 
 /*--------------------------------------------------------
 	Convert Shift_JIS to UTF-16LE

@@ -16,25 +16,20 @@ PRX_DIR       := $(PSP_MAKE_DIR)/prx
 PACKAGE_CFG_DIR     := $(PROJECT_ROOT)/config/runtime/cfg
 PACKAGE_FONT_DIR    := $(PROJECT_ROOT)/assets/runtime/font
 PACKAGE_ASSET_FILES := $(PROJECT_ROOT)/config/runtime/game_config.txt
+RUNTIME_DIRS        := GBA/ROM GBA/SAV GBA/CFG GBA/SS GBA/CHT GBA/BIOS
 
 .PHONY: all clean eboot main package package-assets package_assets prx \
         dvemgr dvemgr_clean homehookprx homehookprx_clean main_clean \
-        systembuttons_prx systembuttons_prx_clean version-bump
+        systembuttons_prx systembuttons_prx_clean
 
 all: package
 
 clean: systembuttons_prx_clean dvemgr_clean homehookprx_clean main_clean
 	rm -rf $(BUILD_DIR) $(DIST_DIR)
 
-version-bump:
-	@count=$$(sed -n 's/^BUILD_COUNT[[:space:]]*=[[:space:]]*//p' $(PROJECT_ROOT)/VERSION); \
-	count=$$((count + 1)); \
-	printf 'BUILD_COUNT = %s\n' "$$count" > $(PROJECT_ROOT)/VERSION
-
 prx: systembuttons_prx dvemgr homehookprx
 
 eboot main: prx
-	$(MAKE) version-bump
 	@mkdir -p $(DIST_DIR)
 	$(MAKE) -C $(PSP_MAKE_DIR) \
 		PROJECT_ROOT=$(PROJECT_ROOT) \
@@ -51,6 +46,7 @@ package-assets package_assets:
 	cp -R $(PACKAGE_CFG_DIR) $(DIST_DIR)/cfg
 	cp -R $(PACKAGE_FONT_DIR) $(DIST_DIR)/font
 	cp $(PACKAGE_ASSET_FILES) $(DIST_DIR)/
+	@for dir in $(RUNTIME_DIRS); do mkdir -p "$(DIST_DIR)/$$dir"; done
 
 systembuttons_prx:
 	$(MAKE) -C $(PRX_DIR)/systembuttons_prx \

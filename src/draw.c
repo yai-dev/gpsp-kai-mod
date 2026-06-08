@@ -66,6 +66,7 @@ static u32 __attribute__((aligned(32))) display_list[2048];
  * Local function declarations
  ******************************************************************************/
 void draw_dialog(u32 sx, u32 sy, u32 ex, u32 ey);
+static void draw_progress_panel(char *text);
 
 /******************************************************************************
  * Global functions
@@ -90,6 +91,29 @@ void print_string_shadow_center(u32 sy, u32 color, char *str)
   int sx = (screen_width - width) / 2;
 
   PRINT_STRING_SHADOW(str, color, sx, sy);
+}
+
+static void draw_progress_panel(char *text)
+{
+  u32 dialog_top = text[0] ? (progress_sy - 86) : (progress_sy - 29);
+
+  draw_dialog(progress_sx - 8, dialog_top, progress_ex + 8, progress_ey + 13);
+
+  if(text[0] != '\0')
+  {
+    print_string_center(progress_sy - 75, COLOR_PROGRESS_TEXT, COLOR_DIALOG,
+     "  __ _  ____  ____  ____ ");
+    print_string_center(progress_sy - 64, COLOR_PROGRESS_TEXT, COLOR_DIALOG,
+     " / _` ||  _ \\ / ___||  _ \\");
+    print_string_center(progress_sy - 53, COLOR_PROGRESS_TEXT, COLOR_DIALOG,
+     "| (_| ||  __/ \\___ \\|  __/");
+    print_string_center(progress_sy - 42, COLOR_PROGRESS_TEXT, COLOR_DIALOG,
+     " \\__, ||_|    |____/|_|   ");
+    print_string_center(progress_sy - 31, COLOR_PROGRESS_TEXT, COLOR_DIALOG,
+     " |___/                    ");
+    print_string_center(progress_sy - 21, COLOR_PROGRESS_TEXT, COLOR_DIALOG,
+     text);
+  }
 }
 
 /*------------------------------------------------------
@@ -223,12 +247,9 @@ void init_progress(u32 total, char *text)
   progress_total   = total;
   strcpy(progress_message, text);
 
-  draw_dialog(progress_sx - 8, progress_sy -29, progress_ex + 8, progress_ey + 13);
+  draw_progress_panel(text);
 
   boxfill(progress_sx - 1, progress_sy - 1, progress_ex + 1, progress_ey + 1, 0);
-
-  if (text[0] != '\0')
-    print_string_center(progress_sy - 21, COLOR_PROGRESS_TEXT, COLOR_DIALOG, text);
 
   flip_screen();
 }
@@ -240,13 +261,27 @@ void update_progress(void)
 {
   int width = (int)( ((float)++progress_current / (float)progress_total) * ((float)screen_width / 3.0 * 2.0) );
 
-  draw_dialog(progress_sx - 8, progress_sy -29, progress_ex + 8, progress_ey + 13);
+  draw_progress_panel(progress_message);
 
   boxfill(progress_sx - 1, progress_sy - 1, progress_ex + 1, progress_ey + 1, COLOR_BLACK);
-  if (progress_message[0] != '\0')
-    print_string_center(progress_sy - 21, COLOR_PROGRESS_TEXT, COLOR_DIALOG, progress_message);
   boxfill(progress_sx, progress_sy, progress_sx+width, progress_ey, COLOR_PROGRESS_BAR);
 
+  flip_screen();
+}
+
+void update_progress_text(char *text)
+{
+  strcpy(progress_message, text);
+  update_progress();
+}
+
+void show_progress_status(char *text)
+{
+  draw_progress_panel(text);
+  boxfill(progress_sx - 1, progress_sy - 1, progress_ex + 1, progress_ey + 1,
+   COLOR_BLACK);
+  boxfill(progress_sx, progress_sy, progress_ex, progress_ey,
+   COLOR_PROGRESS_BAR);
   flip_screen();
 }
 
@@ -255,18 +290,16 @@ void update_progress(void)
 --------------------------------------------------------*/
 void show_progress(char *text)
 {
-  draw_dialog(progress_sx - 8, progress_sy -29, progress_ex + 8, progress_ey + 13);
+  draw_progress_panel(text);
 
   boxfill(progress_sx - 1, progress_sy - 1, progress_ex + 1, progress_ey + 1, COLOR_BLACK);
     
   if (progress_current)
   {
-    int width = (int)( (float)(++progress_current / progress_total) * (float)(screen_width / 3.0 * 2.0) );
+    int width = (int)( ((float)++progress_current / (float)progress_total) *
+     (float)(screen_width / 3.0 * 2.0) );
     boxfill(progress_sx, progress_sy, progress_sx+width, progress_ey, COLOR_PROGRESS_BAR);
   }
-
-  if (text[0] != '\0')
-    print_string_center(progress_sy - 21, COLOR_PROGRESS_TEXT, COLOR_DIALOG,text);
 
   flip_screen();
   sceKernelDelayThread(progress_wait);
@@ -428,7 +461,7 @@ void msg_printf(const char *text, ...)
 
   for (y = 0; y <= cy; y++)
 
-    PRINT_STRING(msg_lines[y], msg_color[y], MIN_X, MIN_Y + y * 10);
+    PRINT_STRING(msg_lines[y], msg_color[y], MIN_X, MIN_Y + y * fbm_getheight());
 
   if (buf[strlen(buf) - 1] == '\n')
   {

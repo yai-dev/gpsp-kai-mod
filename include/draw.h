@@ -48,7 +48,7 @@
   fbm_printVRAM( screen_address, screen_pitch, x, y, str, fg_color, 0, FBM_FONT_FILL)                                  \
 
 #define PRINT_STRING_BG_SJIS(utf8, str, fg_color, bg_color, x, y)                                                      \
-  sjis_to_utf8(str, utf8);                                                                                             \
+  filename_to_utf8(str, utf8);                                                                                         \
   fbm_printVRAM( screen_address, screen_pitch, x, y, utf8, fg_color, bg_color, FBM_FONT_FILL | FBM_BACK_FILL)          \
 
 
@@ -87,6 +87,8 @@ extern void boxfill(u32 sx, u32 sy, u32 ex, u32 ey, u32 color);
 extern void boxfill_alpha(u32 sx, u32 sy, u32 ex, u32 ey, u32 color, u32 alpha);
 extern void init_progress(u32 total, char *text);
 extern void update_progress(void);
+extern void update_progress_text(char *text);
+extern void show_progress_status(char *text);
 extern void show_progress(char *text);
 extern void scrollbar(u32 sx, u32 sy, u32 ex, u32 ey, u32 all,u32 view,u32 now);
 extern u32 yesno_dialog(char *text);

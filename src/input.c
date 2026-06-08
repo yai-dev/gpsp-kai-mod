@@ -309,8 +309,15 @@ u32 update_input()
     {
       case BUTTON_ID_MENU:
       {
-        u16 *screen_copy = copy_screen();
-        u32 ret_val = menu(screen_copy);
+        u16 *screen_copy;
+        u32 ret_val;
+
+        runtime_log_printf("input menu button before copy");
+        screen_copy = copy_screen();
+        runtime_log_printf("input menu button before menu screen_copy=%p",
+         screen_copy);
+        ret_val = menu(screen_copy);
+        runtime_log_printf("input menu button after menu ret=%u", ret_val);
         free(screen_copy);
 
         return ret_val;

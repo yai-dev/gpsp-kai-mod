@@ -151,6 +151,7 @@ extern char gamepak_title[13];
 extern char gamepak_code[5];
 extern char gamepak_maker[3];
 extern char gamepak_filename[MAX_FILE];
+extern char gamepak_base_filename[MAX_FILE];
 extern char gamepak_filename_full_path[MAX_PATH];
 extern u32 gamepak_crc32;
 

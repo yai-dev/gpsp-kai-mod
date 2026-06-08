@@ -31,6 +31,9 @@ int utf16_to_sjis(const void *utf16_text, void *buf);
 // Shift_JIS -> UTF-8
 int sjis_to_utf8(const void *sjis_text, void *buf);
 
+// UTF-8 passthrough, Shift_JIS fallback
+int filename_to_utf8(const void *filename, void *buf);
+
 // Shift_JIS -> UTF-16LE
 int sjis_to_utf16le(const void *sjis_text, void *buf);
 

@@ -27,13 +27,13 @@
  * Header includes
  ******************************************************************************/
 #include "common.h"
+#include "runtime_log.h"
 
 /******************************************************************************
  * Macro definitions
  ******************************************************************************/
 #define STATUS_ROWS 0
 #define CURRENT_DIR_ROWS 1
-#define FILE_LIST_ROWS 25
 #define FILE_LIST_POSITION 10
 #define DIR_LIST_POSITION 360
 #define PAGE_SCROLL_NUM 5
@@ -52,12 +52,6 @@ gpsp_config_t g_gpsp_config;
 #define GAME_CONFIG_HEADER_U32 0x67666367
 const u32 game_config_ver = 0x00010000;
 game_config_t g_game_config;
-
-#ifdef TEST_MODE
-#define VER_RELEASE "test"
-#else
-#define VER_RELEASE "release"
-#endif
 
 #define MAKE_MENU(name, init_function, passive_function)                      \
   MENU_TYPE name##_menu =                                                     \
@@ -265,12 +259,20 @@ static u32 menu_cheat_page = 0;
 static u32 gamepad_config_line_to_button[] = { 8, 6, 7, 9, 1, 2, 3, 0, 4, 5, 11, 10 };
 static u32 analog_config_line_to_button[] = { 8, 6, 7, 9 };
 
+typedef struct
+{
+  char *display_name;
+  char *load_name;
+  u32 raw_available;
+  raw_fat_dir_entry raw_entry;
+} file_browser_entry;
+
 /******************************************************************************
  * Local function declarations
  ******************************************************************************/
 static void get_savestate_snapshot(char *savestate_filename, u32 slot_num);
 static void get_savestate_filename(u32 slot, char *name_buffer);
-static int sort_function(const void *dest_str_ptr, const void *src_str_ptr);
+static int sort_file_entry_function(const void *dest_entry_ptr, const void *src_entry_ptr);
 static u32 parse_line(char *current_line, char *current_str);
 static void print_status(u32 mode);
 static void get_timestamp_string(char *buffer, u16 msg_id, u16 year, u16 mon, u16 day, u16 wday, u16 hour, u16 min, u16 sec, u32 msec);
@@ -278,19 +280,292 @@ static void save_ss_bmp(u16 *image);
 void _flush_cache();
 void button_up_wait();
 void init_gpsp_config();
+static u32 directory_exists(char *path);
+static u32 ensure_directory_exists(char *path);
+static u32 filename_matches_wildcards(char *file_name, char **wildcards, s32 *ext_pos);
+static void build_psp_dirent_name(char *buffer, u32 buffer_size,
+ SceIoDirent *dirent, SceIoFatDirentPrivate *fat_dirent);
+static char *duplicate_browser_name(char *name);
+static void make_fallback_display_name(char *display_name, u32 display_name_size,
+ char *primary_name, char *load_name);
+static void build_child_path(char *output, u32 output_size, char *parent,
+ char *child);
+static void build_parent_path(char *path);
 
-static int sort_function(const void *dest_str_ptr, const void *src_str_ptr)
+static int sort_file_entry_function(const void *dest_entry_ptr, const void *src_entry_ptr)
 {
-  char *dest_str = *((char **)dest_str_ptr);
-  char *src_str = *((char **)src_str_ptr);
+  const file_browser_entry *dest_entry = (const file_browser_entry *)dest_entry_ptr;
+  const file_browser_entry *src_entry = (const file_browser_entry *)src_entry_ptr;
 
-  if(src_str[0] == '.')
+  if(src_entry->display_name[0] == '.')
     return 1;
 
-  if(dest_str[0] == '.')
+  if(dest_entry->display_name[0] == '.')
     return -1;
 
-  return strcasecmp(dest_str, src_str);
+  return strcasecmp(dest_entry->display_name, src_entry->display_name);
+}
+
+static u32 directory_exists(char *path)
+{
+  SceUID dir = sceIoDopen(path);
+
+  if(dir >= 0)
+  {
+    sceIoDclose(dir);
+    return 1;
+  }
+
+  return 0;
+}
+
+static u32 ensure_directory_exists(char *path)
+{
+  char temp_path[MAX_PATH];
+  char *cursor;
+  u32 length;
+
+  if(path[0] == 0)
+    return 0;
+
+  if(directory_exists(path))
+    return 1;
+
+  snprintf(temp_path, sizeof(temp_path), "%s", path);
+  length = strlen(temp_path);
+
+  while(length > 1 && temp_path[length - 1] == '/')
+    temp_path[--length] = 0;
+
+  cursor = temp_path;
+  while(*cursor)
+  {
+    if(*cursor == '/')
+    {
+      *cursor = 0;
+      if(temp_path[0] != 0 && strcmp(temp_path, ".") &&
+       !directory_exists(temp_path))
+      {
+        sceIoMkdir(temp_path, 0777);
+      }
+      *cursor = '/';
+    }
+    cursor++;
+  }
+
+  if(!directory_exists(temp_path))
+    sceIoMkdir(temp_path, 0777);
+
+  if(directory_exists(temp_path))
+  {
+    runtime_log_printf("directory ready path=%s", temp_path);
+    return 1;
+  }
+
+  runtime_log_printf("directory create failed path=%s", temp_path);
+  return 0;
+}
+
+static u32 filename_matches_wildcards(char *file_name, char **wildcards, s32 *ext_pos)
+{
+  u32 i;
+  u32 file_name_length = strlen(file_name);
+
+  *ext_pos = 0;
+  if(file_name_length < 4)
+    return 0;
+
+  if(file_name[file_name_length - 4] == '.')
+    *ext_pos = file_name_length - 4;
+  else if(file_name[file_name_length - 3] == '.')
+    *ext_pos = file_name_length - 3;
+  else
+    return 0;
+
+  for(i = 0; wildcards[i] != NULL; i++)
+  {
+    if(!strcasecmp((file_name + *ext_pos), wildcards[i]))
+      return 1;
+  }
+
+  return 0;
+}
+
+static u32 bounded_string_length(char *value, u32 max_length)
+{
+  u32 length;
+
+  for(length = 0; length < max_length; length++)
+  {
+    if(value[length] == 0)
+      break;
+  }
+
+  return length;
+}
+
+static u32 is_sjis_lead(u8 value)
+{
+  return ((value >= 0x81) && (value <= 0x9F)) ||
+   ((value >= 0xE0) && (value <= 0xFC));
+}
+
+static u32 is_sjis_trail(u8 value)
+{
+  return (value >= 0x40) && (value <= 0xFC) && (value != 0x7F);
+}
+
+static u32 is_valid_sjis_fragment(char *value)
+{
+  u8 *current = (u8 *)value;
+
+  while(*current)
+  {
+    if(*current < 0x80)
+    {
+      current++;
+    }
+    else if((*current >= 0xA1) && (*current <= 0xDF))
+    {
+      current++;
+    }
+    else if(is_sjis_lead(*current) && is_sjis_trail(*(current + 1)))
+    {
+      current += 2;
+    }
+    else
+    {
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
+static void append_name_fragment(char *buffer, u32 buffer_size, char *fragment)
+{
+  u32 buffer_length = strlen(buffer);
+  u32 fragment_length = strlen(fragment);
+  u32 copy_length;
+
+  if(fragment_length == 0 || buffer_length >= (buffer_size - 1))
+    return;
+
+  if((buffer_length >= fragment_length) &&
+   !memcmp(buffer + buffer_length - fragment_length, fragment, fragment_length))
+    return;
+
+  copy_length = buffer_size - buffer_length - 1;
+  if(copy_length > fragment_length)
+    copy_length = fragment_length;
+
+  memcpy(buffer + buffer_length, fragment, copy_length);
+  buffer[buffer_length + copy_length] = 0;
+}
+
+static void build_psp_dirent_name(char *buffer, u32 buffer_size,
+ SceIoDirent *dirent, SceIoFatDirentPrivate *fat_dirent)
+{
+  u32 offset;
+  u32 fragment_length;
+  char *fragment;
+
+  buffer[0] = 0;
+
+  if(dirent->d_name[0])
+    snprintf(buffer, buffer_size, "%s", dirent->d_name);
+
+  for(offset = 0; offset < sizeof(fat_dirent->l_name); offset += fragment_length + 1)
+  {
+    fragment = fat_dirent->l_name + offset;
+    fragment_length = bounded_string_length(fragment, sizeof(fat_dirent->l_name) - offset);
+
+    if(fragment_length && is_valid_sjis_fragment(fragment))
+      append_name_fragment(buffer, buffer_size, fragment);
+
+    if(fragment_length == 0)
+      continue;
+  }
+
+  if(buffer[0] == 0 && fat_dirent->s_name[0])
+    snprintf(buffer, buffer_size, "%s", fat_dirent->s_name);
+}
+
+static char *duplicate_browser_name(char *name)
+{
+  u32 name_length = strlen(name);
+  char *copy = (char *)malloc(name_length + 1);
+
+  if(copy)
+    memcpy(copy, name, name_length + 1);
+
+  return copy;
+}
+
+static void make_fallback_display_name(char *display_name, u32 display_name_size,
+ char *primary_name, char *load_name)
+{
+  if(primary_name[0])
+    snprintf(display_name, display_name_size, "%s", primary_name);
+  else
+    snprintf(display_name, display_name_size, "%s", load_name);
+}
+
+static void build_child_path(char *output, u32 output_size, char *parent,
+ char *child)
+{
+  u32 parent_length;
+  u32 child_length;
+  u32 output_offset;
+
+  parent_length = strlen(parent);
+  if(parent_length >= output_size)
+    parent_length = output_size - 1;
+
+  memcpy(output, parent, parent_length);
+  output_offset = parent_length;
+
+  if(output_offset && output[output_offset - 1] != '/' &&
+   output_offset < (output_size - 1))
+    output[output_offset++] = '/';
+
+  child_length = strlen(child);
+  if(child_length > (output_size - output_offset - 1))
+    child_length = output_size - output_offset - 1;
+
+  memcpy(output + output_offset, child, child_length);
+  output[output_offset + child_length] = 0;
+}
+
+static void build_parent_path(char *path)
+{
+  char *slash;
+  u32 length;
+
+  length = strlen(path);
+  while(length > 0 && path[length - 1] == '/')
+  {
+    path[length - 1] = 0;
+    length--;
+  }
+
+  slash = strrchr(path, '/');
+  if(!slash)
+    return;
+
+  if(slash == path)
+  {
+    path[1] = 0;
+    return;
+  }
+
+  if((slash > path) && (slash[-1] == ':'))
+  {
+    slash[1] = 0;
+    return;
+  }
+
+  *slash = 0;
 }
 
 /******************************************************************************
@@ -301,22 +576,25 @@ static int sort_function(const void *dest_str_ptr, const void *src_str_ptr)
 --------------------------------------------------------*/
 s32 load_file(char **wildcards, char *result,char *default_dir_name)
 {
-  DIR *current_dir;
-  struct dirent *current_file;
-  struct stat file_info;
+  SceUID current_dir;
+  SceIoDirent current_file;
+  SceIoFatDirentPrivate fat_dirent;
   char current_dir_name[MAX_PATH];
   char current_dir_short[81];
   u32 current_dir_length;
   u32 total_filenames_allocated;
   u32 total_dirnames_allocated;
-  char **file_list;
-  char **dir_list;
+  file_browser_entry *file_list;
+  file_browser_entry *dir_list;
   u32 num_files;
   u32 num_dirs;
   char *file_name;
-  u32 file_name_length;
+  char *match_name;
+  char *load_name;
   s32 ext_pos = -1;
-  u32 chosen_file, chosen_dir;
+  s32 match_ext_pos = -1;
+  s32 read_result;
+  u32 matched_file;
   s32 return_value = 1;
   u32 current_file_selection;
   u32 current_file_scroll_value;
@@ -326,13 +604,31 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
   u32 current_dir_in_scroll;
   u32 current_file_number, current_dir_number;
   u32 current_column = 0;
+  u32 font_height;
+  u32 file_list_rows;
   u32 repeat;
   u32 i;
   gui_action_type gui_action;
   char utf8[2048];
+  char display_name[MAX_PATH];
+  char reconstructed_name[MAX_PATH];
+#ifdef ENABLE_RAW_FAT_BROWSER
+  raw_fat_dir_entry *raw_entries;
+  u32 raw_entry_count;
+  raw_fat_dir_entry *raw_dir_entries;
+  u32 raw_dir_entry_count;
+#endif
+  char next_dir_name[MAX_PATH];
+
+  runtime_log_printf("load_file default_dir=%s main_path=%s",
+   default_dir_name ? default_dir_name : "(null)", main_path);
 
   if (default_dir_name != NULL)
-    chdir(default_dir_name);
+  {
+    s32 chdir_result = chdir(default_dir_name);
+    runtime_log_printf("load_file chdir(%s)=%d", default_dir_name, chdir_result);
+  }
+  getcwd(current_dir_name, MAX_PATH);
 
   while(return_value == 1)
   {
@@ -345,99 +641,219 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
 
     total_filenames_allocated = 32;
     total_dirnames_allocated = 32;
-    file_list = (char **)malloc(sizeof(char *) * 32);
-    dir_list = (char **)malloc(sizeof(char *) * 32);
-    memset(file_list, 0, sizeof(char *) * 32);
-    memset(dir_list, 0, sizeof(char *) * 32);
+    file_list = (file_browser_entry *)malloc(sizeof(file_browser_entry) * 32);
+    dir_list = (file_browser_entry *)malloc(sizeof(file_browser_entry) * 32);
+    memset(file_list, 0, sizeof(file_browser_entry) * 32);
+    memset(dir_list, 0, sizeof(file_browser_entry) * 32);
 
     num_files = 0;
     num_dirs = 0;
-    chosen_file = 0;
-    chosen_dir = 0;
+#ifdef ENABLE_RAW_FAT_BROWSER
+    raw_entries = NULL;
+    raw_dir_entries = NULL;
+#endif
+    font_height = fbm_getheight();
+    file_list_rows = 259 / font_height;
+    if(file_list_rows <= CURRENT_DIR_ROWS)
+      file_list_rows = CURRENT_DIR_ROWS + 1;
 
-    getcwd(current_dir_name, MAX_PATH);
-    current_dir = opendir(current_dir_name);
+    current_dir = sceIoDopen(current_dir_name);
+    runtime_log_printf("file_browser scan dir=%s sceIoDopen=%d", current_dir_name, current_dir);
 
-    do
+    while(current_dir >= 0)
     {
-      if(current_dir)
-        current_file = readdir(current_dir);
-      else
-        current_file = NULL;
+      memset(&current_file, 0, sizeof(current_file));
+      memset(&fat_dirent, 0, sizeof(fat_dirent));
+      fat_dirent.size = sizeof(fat_dirent);
+      current_file.d_private = &fat_dirent;
 
-      if(current_file)
+      read_result = sceIoDread(current_dir, &current_file);
+      if(read_result <= 0)
       {
-        file_name = current_file->d_name;
-        file_name_length = strlen(file_name);
+        runtime_log_printf("file_browser sceIoDread=%d end", read_result);
+        break;
+      }
 
-        if((stat(file_name, &file_info) >= 0) &&
-         ((file_name[0] != '.') || (file_name[1] == '.')))
+      build_psp_dirent_name(reconstructed_name, sizeof(reconstructed_name),
+       &current_file, &fat_dirent);
+
+      file_name = reconstructed_name[0] ? reconstructed_name : current_file.d_name;
+      match_name = file_name;
+      load_name = file_name;
+      matched_file = 0;
+
+      if((file_name[0] != '.') || (file_name[1] == '.'))
+      {
+        if(current_file.d_stat.st_attr & FIO_SO_IFDIR)
         {
-          if(S_ISDIR(file_info.st_mode))
-          {
-            dir_list[num_dirs] =
-             (char *)malloc(file_name_length + 1);
-             sprintf(dir_list[num_dirs], "%s", file_name);
+          dir_list[num_dirs].display_name = duplicate_browser_name(file_name);
+          dir_list[num_dirs].load_name = duplicate_browser_name(file_name);
 
+          if(dir_list[num_dirs].display_name && dir_list[num_dirs].load_name)
             num_dirs++;
-          }
           else
           {
-            // Must match one of the wildcards, also ignore the .
-            if(file_name_length >= 4)
+            free(dir_list[num_dirs].display_name);
+            free(dir_list[num_dirs].load_name);
+            memset(&dir_list[num_dirs], 0, sizeof(file_browser_entry));
+          }
+        }
+        else
+        {
+          if(filename_matches_wildcards(file_name, wildcards, &ext_pos))
+          {
+            match_name = file_name;
+            load_name = file_name;
+            matched_file = 1;
+          }
+          else if(filename_matches_wildcards(current_file.d_name, wildcards, &match_ext_pos))
+          {
+            match_name = current_file.d_name;
+            load_name = current_file.d_name;
+            ext_pos = match_ext_pos;
+            matched_file = 1;
+          }
+          else if(filename_matches_wildcards(fat_dirent.s_name, wildcards, &match_ext_pos))
+          {
+            match_name = current_file.d_name[0] ? current_file.d_name : fat_dirent.s_name;
+            load_name = fat_dirent.s_name;
+            ext_pos = match_ext_pos;
+            matched_file = 1;
+          }
+
+          if(matched_file)
+          {
+            make_fallback_display_name(display_name, sizeof(display_name),
+             match_name, load_name);
+
+            file_list[num_files].display_name = duplicate_browser_name(display_name);
+            file_list[num_files].load_name = duplicate_browser_name(load_name);
+
+            if(file_list[num_files].display_name && file_list[num_files].load_name)
             {
-              if(file_name[file_name_length - 4] == '.')
-                ext_pos = file_name_length - 4;
-              else
-
-              if(file_name[file_name_length - 3] == '.')
-                ext_pos = file_name_length - 3;
-
-              else
-                ext_pos = 0;
-
-              for(i = 0; wildcards[i] != NULL; i++)
-              {
-                if(!strcasecmp((file_name + ext_pos),
-                 wildcards[i]))
-                {
-                  file_list[num_files] =
-                   (char *)malloc(file_name_length + 1);
-
-                  sprintf(file_list[num_files], "%s", file_name);
-
-                  num_files++;
-                  break;
-                }
-              }
+              num_files++;
+            }
+            else
+            {
+              free(file_list[num_files].display_name);
+              free(file_list[num_files].load_name);
+              file_list[num_files].display_name = NULL;
+              file_list[num_files].load_name = NULL;
             }
           }
         }
 
         if(num_files == total_filenames_allocated)
         {
-          file_list = (char **)realloc(file_list, sizeof(char *) *
+          file_list = (file_browser_entry *)realloc(file_list, sizeof(file_browser_entry) *
            total_filenames_allocated * 2);
           memset(file_list + total_filenames_allocated, 0,
-           sizeof(u8 *) * total_filenames_allocated);
+           sizeof(file_browser_entry) * total_filenames_allocated);
           total_filenames_allocated *= 2;
         }
 
         if(num_dirs == total_dirnames_allocated)
         {
-          dir_list = (char **)realloc(dir_list, sizeof(char *) *
+          dir_list = (file_browser_entry *)realloc(dir_list, sizeof(file_browser_entry) *
            total_dirnames_allocated * 2);
           memset(dir_list + total_dirnames_allocated, 0,
-           sizeof(char *) * total_dirnames_allocated);
+           sizeof(file_browser_entry) * total_dirnames_allocated);
           total_dirnames_allocated *= 2;
         }
       }
-    } while(current_file);
+    }
 
-    qsort((void *)file_list, num_files, sizeof(u8 *), sort_function);
-    qsort((void *)dir_list, num_dirs, sizeof(u8 *), sort_function);
+    qsort((void *)file_list, num_files, sizeof(file_browser_entry), sort_file_entry_function);
+    qsort((void *)dir_list, num_dirs, sizeof(file_browser_entry), sort_file_entry_function);
+    runtime_log_printf("file_browser scan result files=%u dirs=%u", num_files, num_dirs);
 
-    closedir(current_dir);
+    if(current_dir >= 0)
+      sceIoDclose(current_dir);
+
+#ifdef ENABLE_RAW_FAT_BROWSER
+    show_progress_status(msg[MSG_SCAN_ROMS]);
+    if(raw_fat_list_directory(current_dir_name, wildcards, &raw_entries,
+     &raw_entry_count, 1, 0))
+    {
+      for(i = 0; i < num_files; i++)
+      {
+        free(file_list[i].display_name);
+        free(file_list[i].load_name);
+      }
+      free(file_list);
+
+      total_filenames_allocated = raw_entry_count ? raw_entry_count : 1;
+      file_list = (file_browser_entry *)malloc(sizeof(file_browser_entry) *
+       total_filenames_allocated);
+      memset(file_list, 0, sizeof(file_browser_entry) * total_filenames_allocated);
+      num_files = 0;
+
+      for(i = 0; i < raw_entry_count; i++)
+      {
+        file_list[num_files].display_name =
+         duplicate_browser_name(raw_entries[i].display_name);
+        file_list[num_files].load_name =
+         duplicate_browser_name(raw_entries[i].display_name);
+        file_list[num_files].raw_available = 1;
+        file_list[num_files].raw_entry = raw_entries[i];
+
+        if(file_list[num_files].display_name && file_list[num_files].load_name)
+          num_files++;
+        else
+        {
+          free(file_list[num_files].display_name);
+          free(file_list[num_files].load_name);
+          memset(&file_list[num_files], 0, sizeof(file_browser_entry));
+        }
+      }
+
+      raw_fat_free_entries(raw_entries);
+      qsort((void *)file_list, num_files, sizeof(file_browser_entry),
+       sort_file_entry_function);
+      runtime_log_printf("file_browser using raw_fat files=%u", num_files);
+    }
+
+    if(raw_fat_list_directory(current_dir_name, wildcards, &raw_dir_entries,
+     &raw_dir_entry_count, 0, 1))
+    {
+      for(i = 0; i < num_dirs; i++)
+      {
+        free(dir_list[i].display_name);
+        free(dir_list[i].load_name);
+      }
+      free(dir_list);
+
+      total_dirnames_allocated = raw_dir_entry_count ? raw_dir_entry_count : 1;
+      dir_list = (file_browser_entry *)malloc(sizeof(file_browser_entry) *
+       total_dirnames_allocated);
+      memset(dir_list, 0, sizeof(file_browser_entry) * total_dirnames_allocated);
+      num_dirs = 0;
+
+      for(i = 0; i < raw_dir_entry_count; i++)
+      {
+        dir_list[num_dirs].display_name =
+         duplicate_browser_name(raw_dir_entries[i].display_name);
+        dir_list[num_dirs].load_name =
+         duplicate_browser_name(raw_dir_entries[i].display_name);
+        dir_list[num_dirs].raw_available = 1;
+        dir_list[num_dirs].raw_entry = raw_dir_entries[i];
+
+        if(dir_list[num_dirs].display_name && dir_list[num_dirs].load_name)
+          num_dirs++;
+        else
+        {
+          free(dir_list[num_dirs].display_name);
+          free(dir_list[num_dirs].load_name);
+          memset(&dir_list[num_dirs], 0, sizeof(file_browser_entry));
+        }
+      }
+
+      raw_fat_free_entries(raw_dir_entries);
+      qsort((void *)dir_list, num_dirs, sizeof(file_browser_entry),
+       sort_file_entry_function);
+      runtime_log_printf("file_browser using raw_fat dirs=%u", num_dirs);
+    }
+#endif
 
     current_dir_length = strlen(current_dir_name);
 
@@ -475,7 +891,7 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
             if(current_file_selection < (num_files - 1))
             {
               current_file_selection++;
-              if(current_file_in_scroll == (FILE_LIST_ROWS - CURRENT_DIR_ROWS - 1))
+              if(current_file_in_scroll == (file_list_rows - CURRENT_DIR_ROWS - 1))
               {
                 clear_screen(COLOR_BG);
                 current_file_scroll_value++;
@@ -491,7 +907,7 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
             if(current_dir_selection < (num_dirs - 1))
             {
               current_dir_selection++;
-              if(current_dir_in_scroll == (FILE_LIST_ROWS - CURRENT_DIR_ROWS - 1))
+              if(current_dir_in_scroll == (file_list_rows - CURRENT_DIR_ROWS - 1))
               {
                 clear_screen(COLOR_BG);
                 current_dir_scroll_value++;
@@ -513,7 +929,7 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
               if(current_file_selection < (num_files - PAGE_SCROLL_NUM))
               {
                 current_file_selection += PAGE_SCROLL_NUM;
-                if(current_file_in_scroll >= (FILE_LIST_ROWS - CURRENT_DIR_ROWS - PAGE_SCROLL_NUM))
+                if(current_file_in_scroll >= (file_list_rows - CURRENT_DIR_ROWS - PAGE_SCROLL_NUM))
                 {
                   clear_screen(COLOR_BG);
                   current_file_scroll_value += PAGE_SCROLL_NUM;
@@ -532,7 +948,7 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
               if(current_dir_selection < (num_dirs - PAGE_SCROLL_NUM))
               {
                 current_dir_selection += PAGE_SCROLL_NUM;
-                if(current_dir_in_scroll >= (FILE_LIST_ROWS - CURRENT_DIR_ROWS - PAGE_SCROLL_NUM))
+                if(current_dir_in_scroll >= (file_list_rows - CURRENT_DIR_ROWS - PAGE_SCROLL_NUM))
                 {
                   clear_screen(COLOR_BG);
                   current_dir_scroll_value += PAGE_SCROLL_NUM;
@@ -635,8 +1051,21 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
         case CURSOR_SELECT:
           if(current_column == 1)
           {
-            repeat = 0;
-            chdir(dir_list[current_dir_selection]);
+            if(num_dirs != 0)
+            {
+              repeat = 0;
+              if(!strcmp(dir_list[current_dir_selection].load_name, ".."))
+                build_parent_path(current_dir_name);
+              else
+              {
+                build_child_path(next_dir_name, sizeof(next_dir_name),
+                 current_dir_name, dir_list[current_dir_selection].load_name);
+                snprintf(current_dir_name, sizeof(current_dir_name), "%s",
+                 next_dir_name);
+              }
+              chdir(current_dir_name);
+              runtime_log_printf("file_browser enter dir=%s", current_dir_name);
+            }
           }
           else
           {
@@ -644,8 +1073,15 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
             {
               repeat = 0;
               return_value = 0;
-              strcpy(result, file_list[current_file_selection]);
-              getcwd(rom_path, MAX_PATH);
+              if(file_list[current_file_selection].raw_available)
+                raw_fat_select_file(current_dir_name,
+                 &file_list[current_file_selection].raw_entry);
+              else
+                raw_fat_clear_selected_file();
+              strcpy(result, file_list[current_file_selection].load_name);
+              strcpy(rom_path, current_dir_name);
+              runtime_log_printf("file_browser selected file=%s path=%s raw=%u",
+               result, rom_path, file_list[current_file_selection].raw_available);
             }
           }
           break;
@@ -656,7 +1092,9 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
             break;
 
           repeat = 0;
-          chdir("..");
+          build_parent_path(current_dir_name);
+          chdir(current_dir_name);
+          runtime_log_printf("file_browser back dir=%s", current_dir_name);
           break;
 
         case CURSOR_EXIT:
@@ -669,47 +1107,47 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
           break;
       }
       print_status(1);
-      PRINT_STRING_BG_SJIS(utf8, current_dir_short, COLOR_ROM_INFO, COLOR_BG, 0, (CURRENT_DIR_ROWS * 10));
+      PRINT_STRING_BG_SJIS(utf8, current_dir_short, COLOR_ROM_INFO, COLOR_BG, 0, (CURRENT_DIR_ROWS * font_height));
       PRINT_STRING_BG(msg[MSG_RETURN_MENU], COLOR_HELP_TEXT, COLOR_BG, 20, 260);
 
       for(i = 0, current_file_number = i + current_file_scroll_value;
-       i < (FILE_LIST_ROWS - CURRENT_DIR_ROWS); i++, current_file_number++)
+       i < (file_list_rows - CURRENT_DIR_ROWS); i++, current_file_number++)
       {
         if(current_file_number < num_files)
         {
           if((current_file_number == current_file_selection) &&
            (current_column == 0))
           {
-            PRINT_STRING_BG_SJIS(utf8, file_list[current_file_number], COLOR_ACTIVE_ITEM,
-             COLOR_BG, FILE_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * 10));
+            PRINT_STRING_BG_SJIS(utf8, file_list[current_file_number].display_name, COLOR_ACTIVE_ITEM,
+             COLOR_BG, FILE_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * font_height));
           }
           else
           {
-            PRINT_STRING_BG_SJIS(utf8, file_list[current_file_number], COLOR_INACTIVE_ITEM,
-             COLOR_BG, FILE_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * 10));
+            PRINT_STRING_BG_SJIS(utf8, file_list[current_file_number].display_name, COLOR_INACTIVE_ITEM,
+             COLOR_BG, FILE_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * font_height));
           }
         }
       }
 
       for(i = 0, current_dir_number = i + current_dir_scroll_value;
-       i < (FILE_LIST_ROWS - CURRENT_DIR_ROWS); i++, current_dir_number++)
+       i < (file_list_rows - CURRENT_DIR_ROWS); i++, current_dir_number++)
       {
         if(current_dir_number < num_dirs)
         {
           if((current_dir_number == current_dir_selection) &&
            (current_column == 1))
           {
-            PRINT_STRING_BG_SJIS(utf8, dir_list[current_dir_number], COLOR_ACTIVE_ITEM,
-             COLOR_BG, DIR_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * 10));
+            PRINT_STRING_BG_SJIS(utf8, dir_list[current_dir_number].display_name, COLOR_ACTIVE_ITEM,
+             COLOR_BG, DIR_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * font_height));
           }
           else
           {
-            PRINT_STRING_BG_SJIS(utf8, dir_list[current_dir_number], COLOR_INACTIVE_ITEM,
-             COLOR_BG, DIR_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * 10));
+            PRINT_STRING_BG_SJIS(utf8, dir_list[current_dir_number].display_name, COLOR_INACTIVE_ITEM,
+             COLOR_BG, DIR_LIST_POSITION, ((i + CURRENT_DIR_ROWS + 1) * font_height));
           }
         }
       }
-      scrollbar(2, 22, 7, 257, num_files, FILE_LIST_ROWS, current_file_scroll_value);
+      scrollbar(2, 22, 7, 257, num_files, file_list_rows, current_file_scroll_value);
 
       flip_screen();
       clear_screen(COLOR_BG);
@@ -717,13 +1155,15 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
   }
     for(i = 0; i < num_files; i++)
     {
-      free(file_list[i]);
+      free(file_list[i].display_name);
+      free(file_list[i].load_name);
     }
     free(file_list);
 
     for(i = 0; i < num_dirs; i++)
     {
-      free(dir_list[i]);
+      free(dir_list[i].display_name);
+      free(dir_list[i].load_name);
     }
     free(dir_list);
   }
@@ -782,7 +1222,6 @@ void init_game_config()
 --------------------------------------------------------*/
 void init_gpsp_config()
 {
-  int temp;
   g_gpsp_config.screen_mode = fullscreen;
   g_gpsp_config.screen_scale = 100;
   g_gpsp_config.screen_filter = filter_bilinear;
@@ -794,9 +1233,7 @@ void init_gpsp_config()
   g_gpsp_config.enable_home = NO;
   memcpy(g_gpsp_config.gamepad_config_map, gamepad_config_map_init, sizeof(gamepad_config_map_init));
   memcpy(gamepad_config_map, g_gpsp_config.gamepad_config_map, sizeof(g_gpsp_config.gamepad_config_map));
-  temp = g_gpsp_config.language;
-  sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &temp);
-  g_gpsp_config.language = temp;
+  g_gpsp_config.language = 0;
   g_gpsp_config.emulate_core = ASM_CORE;
   g_gpsp_config.debug_flag = NO;
   g_gpsp_config.fake_fat = NO;
@@ -804,6 +1241,14 @@ void init_gpsp_config()
 #if 0
   g_gpsp_config.solar_level = 0;
 #endif
+}
+
+static void normalize_language_config(void)
+{
+  if(g_gpsp_config.language == 11)
+    g_gpsp_config.language = 1;
+  else if(g_gpsp_config.language > 1)
+    g_gpsp_config.language = 0;
 }
 
 /*--------------------------------------------------------
@@ -819,7 +1264,7 @@ void load_game_config_file(void)
 
   init_game_config();
 
-  change_ext(gamepak_filename, game_config_filename, ".cfg");
+  change_ext(gamepak_base_filename, game_config_filename, ".cfg");
 
   if (g_default_cfg_dir != NULL)
     sprintf(game_config_path, "%s/%s", g_default_cfg_dir, game_config_filename);
@@ -876,6 +1321,7 @@ s32 load_config_file()
     {
       case 0x10000: /* 1.0 */
         FILE_READ_VARIABLE(gpsp_config_file, g_gpsp_config);
+        normalize_language_config();
         break;
     }
     FILE_CLOSE(gpsp_config_file);
@@ -891,6 +1337,8 @@ s32 load_config_file()
 --------------------------------------------------------*/
 u32 menu(u16 *original_screen)
 {
+  static u16 fallback_screen[240 * 160];
+  static char cheat_format_str[MAX_CHEATS][41*4];
   gui_action_type gui_action;
   u32 i;
   u32 repeat = 1;
@@ -898,12 +1346,22 @@ u32 menu(u16 *original_screen)
   u32 first_load = 0;
   char current_savestate_filename[MAX_FILE];
   char line_buffer[256];
-  char cheat_format_str[MAX_CHEATS][41*4];
 
   MENU_TYPE *current_menu;
   MENU_OPTION_TYPE *current_option;
   MENU_OPTION_TYPE *display_option;
   u32 current_option_num;
+  u32 display_row;
+  u32 font_height;
+
+  runtime_log_printf("menu enter original_screen=%p game=%s large_fd=%d",
+   original_screen, gamepak_filename, gamepak_file_large);
+  if(!original_screen)
+  {
+    memset(fallback_screen, 0, sizeof(fallback_screen));
+    original_screen = fallback_screen;
+    runtime_log_printf("menu using fallback screen");
+  }
 
   auto void choose_menu(MENU_TYPE *new_menu);
   auto void menu_exit();
@@ -925,8 +1383,12 @@ u32 menu(u16 *original_screen)
   auto void submenu_analog();
   auto void submenu_savestate();
   auto void submenu_main();
+  auto void run_menu_init(MENU_TYPE *target_menu);
+  auto void run_menu_action(MENU_OPTION_TYPE *target_option);
   auto void reload_cheats_page();
   auto void home_mode();
+  auto void runtime_log_mode();
+  auto void raw_fat_diagnostic_mode();
   auto void set_gamepad();
 #ifdef USE_ADHOC
   auto void adhoc_connect_menu();
@@ -983,17 +1445,21 @@ u32 menu(u16 *original_screen)
 
     if(load_file(file_ext, load_filename, g_default_rom_dir) != -1)
     {
+       runtime_log_printf("menu load selected=%s rom_path=%s", load_filename, rom_path);
        if(load_gamepak(load_filename) == -1)
        {
+         runtime_log_printf("menu load_gamepak failed selected=%s rom_path=%s", load_filename, rom_path);
          quit(0);
        }
        reset_gba();
+       runtime_log_printf("menu load_gamepak success selected=%s", load_filename);
        return_value = 1;
        repeat = 0;
        reg[CHANGED_PC_STATUS] = 1;
     }
     else
     {
+      runtime_log_printf("menu load_file cancelled or failed");
       choose_menu(current_menu);
     }
   }
@@ -1026,7 +1492,10 @@ u32 menu(u16 *original_screen)
     if(!first_load)
     {
       get_savestate_filename_noshot(g_savestate_slot_num, current_savestate_filename);
+      runtime_log_printf("menu save_state selected filename=%s slot=%u",
+       current_savestate_filename, (unsigned int)g_savestate_slot_num);
       save_state(current_savestate_filename, original_screen, g_savestate_slot_num);
+      runtime_log_printf("menu save_state returned");
       pause_sound(1);
       clear_screen(COLOR_BG);
       blit_to_screen(original_screen, 240, 160, 230, 40);
@@ -1241,18 +1710,8 @@ u32 menu(u16 *original_screen)
 
   char *language_options[] =
   {
-    lang[0],
-    lang[1],
-    lang[2],
-    lang[3],
-    lang[4],
-    lang[5],
-    lang[6],
-    lang[7],
-    lang[8],
-    lang[9],
-    lang[10],
-    lang[11]
+    "English",
+    "Simplified Chinese"
   };
 
   char *boot_mode_options[] =
@@ -1330,7 +1789,7 @@ u32 menu(u16 *original_screen)
     STRING_SELECTION_OPTION(NULL, msg[MSG_CHEAT_MENU_3], update_backup_options, &g_game_config.update_backup_flag, 2, msg[MSG_CHEAT_MENU_HELP_3], 1),
     STRING_SELECTION_OPTION(home_mode, msg[MSG_CHEAT_MENU_6], yes_no_options, &g_gpsp_config.enable_home, 2, msg[MSG_CHEAT_MENU_HELP_6], 2),
 
-    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_2], language_options, &g_gpsp_config.language, 12, msg[MSG_MISC_MENU_HELP_2], 4), /* TODO */
+    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_2], language_options, &g_gpsp_config.language, 2, msg[MSG_MISC_MENU_HELP_2], 4), /* TODO */
 
     STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_3], yes_no_options, &g_gpsp_config.fake_fat, 2, msg[MSG_MISC_MENU_HELP_3], 6), /* TODO */
     STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_4], boot_mode_options, &g_gpsp_config.boot_mode, 2, msg[MSG_MISC_MENU_HELP_4], 7), /* TODO */
@@ -1339,9 +1798,8 @@ u32 menu(u16 *original_screen)
     STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_0], emulate_core_options, &g_gpsp_config.emulate_core , 2, msg[MSG_MISC_MENU_HELP_0], 9),
 #endif
 
-#ifdef USE_DEBUG
-    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_1], yes_no_options, &g_gpsp_config.debug_flag, 2, msg[MSG_MISC_MENU_HELP_1], 10),
-#endif
+    STRING_SELECTION_OPTION(runtime_log_mode, msg[MSG_MISC_MENU_1], yes_no_options, &g_gpsp_config.debug_flag, 2, msg[MSG_MISC_MENU_HELP_1], 10),
+    ACTION_OPTION(raw_fat_diagnostic_mode, NULL, "Raw FAT Diagnostic", "Write raw FAT probe details to gpsp-kai-mod.log.", 11),
 
 #if 0
     NUMERIC_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_5], &g_gpsp_config.solar_level, 25, msg[MSG_MISC_MENU_HELP_5], 11), /* TODO */
@@ -1477,20 +1935,109 @@ u32 menu(u16 *original_screen)
 
   MAKE_MENU(main, submenu_main, NULL);
 
+  runtime_log_printf("menu setup complete");
+
+  void run_menu_init(MENU_TYPE *target_menu)
+  {
+    if(target_menu == &main_menu)
+      submenu_main();
+    else if(target_menu == &graphics_sound_menu)
+      submenu_graphics_sound();
+    else if(target_menu == &cheats_menu)
+      submenu_cheats();
+    else if(target_menu == &misc_menu)
+      submenu_misc();
+    else if(target_menu == &gamepad_config_menu)
+      submenu_gamepad();
+    else if(target_menu == &analog_config_menu)
+      submenu_analog();
+    else if(target_menu == &savestate_menu)
+      submenu_savestate();
+#ifdef USE_ADHOC
+    else if(target_menu == &adhoc_menu)
+      submenu_adhoc();
+#endif
+  }
+
+  void run_menu_action(MENU_OPTION_TYPE *target_option)
+  {
+    if(current_menu == &main_menu)
+    {
+      if(target_option == &main_options[0])
+        menu_load();
+      else if(target_option == &main_options[1])
+        menu_exit();
+      else if(target_option == &main_options[2])
+        menu_restart();
+      else if(target_option == &main_options[3])
+        menu_load_state();
+      else if(target_option == &main_options[4])
+        menu_save_state();
+#ifdef USE_ADHOC
+      else if(target_option == &main_options[12])
+        menu_quit();
+#else
+      else if(target_option == &main_options[11])
+        menu_quit();
+#endif
+    }
+    else if(current_menu == &savestate_menu)
+    {
+      if(target_option == &savestate_options[0])
+        menu_load_state();
+      else if(target_option == &savestate_options[1])
+        menu_save_state();
+      else if(target_option == &savestate_options[2])
+        menu_load_state_file();
+    }
+    else if(current_menu == &graphics_sound_menu)
+    {
+      if(target_option == &graphics_sound_options[9])
+        menu_save_ss();
+    }
+    else if(current_menu == &cheats_menu)
+    {
+      if(target_option == &cheats_options[11])
+        menu_load_cheat_file();
+    }
+    else if(current_menu == &misc_menu)
+    {
+#ifdef USE_C_CORE
+      if(target_option == &misc_options[8])
+        raw_fat_diagnostic_mode();
+#else
+      if(target_option == &misc_options[7])
+        raw_fat_diagnostic_mode();
+#endif
+    }
+#ifdef USE_ADHOC
+    else if(current_menu == &adhoc_menu)
+    {
+      if(target_option == &adhoc_options[0])
+        adhoc_connect_menu();
+      else if(target_option == &adhoc_options[1])
+        adhoc_disconnect_menu();
+    }
+#endif
+  }
+
   void choose_menu(MENU_TYPE *new_menu)
   {
     if(new_menu == NULL)
       new_menu = &main_menu;
 
+    runtime_log_printf("menu choose begin menu=%p", new_menu);
     clear_screen(COLOR_BG);
+    runtime_log_printf("menu choose after clear");
     blit_to_screen(original_screen, 240, 160, 230, 40);
+    runtime_log_printf("menu choose after blit");
 
     current_menu = new_menu;
 
     current_option = new_menu->options;
     current_option_num = 0;
-    if(current_menu->init_function)
-     current_menu->init_function();
+    run_menu_init(current_menu);
+    runtime_log_printf("menu choose after init");
   }
 
   void reload_cheats_page()
@@ -1505,6 +2052,21 @@ u32 menu(u16 *original_screen)
   void home_mode()
   {
     sceImposeSetHomePopup(g_gpsp_config.enable_home);
+  }
+
+  void runtime_log_mode()
+  {
+    runtime_log_enable(main_path, g_gpsp_config.debug_flag);
+    if(g_gpsp_config.debug_flag)
+      runtime_log_printf("runtime log enabled from menu");
+    save_config_file();
+  }
+
+  void raw_fat_diagnostic_mode()
+  {
+    runtime_log_enable(main_path, YES);
+    runtime_log_printf("raw_fat diagnostic requested from menu");
+    raw_fat_run_diagnostic();
   }
 
   void set_gamepad()
@@ -1527,12 +2089,16 @@ u32 menu(u16 *original_screen)
   pause_sound(1);
 
   button_up_wait();
+  runtime_log_printf("menu after button_up_wait");
 
   video_resolution(FRAME_MENU);
+  runtime_log_printf("menu after video_resolution");
 
   clear_screen(COLOR_BG);
+  runtime_log_printf("menu after clear_screen");
 
   set_cpu_clock(10);
+  runtime_log_printf("menu after set_cpu_clock");
 
   if(gamepak_filename[0] == 0)
   {
@@ -1542,6 +2108,7 @@ u32 menu(u16 *original_screen)
   }
 
   choose_menu(&main_menu);
+  runtime_log_printf("menu after choose main");
   current_menu = &main_menu;
 
   for(i = 0; i < MAX_CHEATS; i++)
@@ -1557,8 +2124,10 @@ u32 menu(u16 *original_screen)
   }
 
   reload_cheats_page();
+  runtime_log_printf("menu after reload cheats");
 
-  current_menu->init_function();
+  run_menu_init(current_menu);
+  runtime_log_printf("menu before loop");
 
   while(repeat)
   {
@@ -1568,7 +2137,8 @@ u32 menu(u16 *original_screen)
 
     display_option = current_menu->options;
 
-    for(i = 0; i < current_menu->num_options; i++, display_option++)
+    font_height = fbm_getheight();
+    for(i = 0, display_row = 0; i < current_menu->num_options; i++, display_option++, display_row++)
     {
       if(display_option->option_type & NUMBER_SELECTION_TYPE)
       {
@@ -1590,18 +2160,25 @@ u32 menu(u16 *original_screen)
       if(display_option == current_option)
       {
         PRINT_STRING_BG(line_buffer, COLOR_ACTIVE_ITEM, COLOR_BG, 10,
-         (display_option->line_number * 10) + 40);
+         (display_row * font_height) + 40);
       }
       else
       {
         PRINT_STRING_BG(line_buffer, COLOR_INACTIVE_ITEM, COLOR_BG, 10,
-         (display_option->line_number * 10) + 40);
+         (display_row * font_height) + 40);
       }
     }
 
     PRINT_STRING_BG(current_option->help_string, COLOR_HELP_TEXT, COLOR_BG, 30, 210);
 
     gui_action = get_gui_input();
+    if(gui_action != CURSOR_NONE)
+    {
+      runtime_log_printf("menu input action=%d option=%u type=%08X text=%s",
+       gui_action, (unsigned int)current_option_num,
+       (unsigned int)current_option->option_type,
+       current_option->display_string ? current_option->display_string : "(null)");
+    }
 
 //    if (quit_flag == 1)
 //      menu_quit();
@@ -1666,7 +2243,14 @@ u32 menu(u16 *original_screen)
 
       case CURSOR_SELECT:
         if(current_option->option_type & ACTION_TYPE)
-          current_option->action_function();
+        {
+          runtime_log_printf("menu action begin option=%u text=%s",
+           (unsigned int)current_option_num,
+           current_option->display_string ? current_option->display_string : "(null)");
+          run_menu_action(current_option);
+          runtime_log_printf("menu action end option=%u",
+           (unsigned int)current_option_num);
+        }
 
         else if(current_option->option_type & SUBMENU_TYPE)
           choose_menu(current_option->sub_menu);
@@ -1679,8 +2263,7 @@ u32 menu(u16 *original_screen)
         ;
         break;
     }  // end switch
-    if(current_menu->init_function)
-     current_menu->init_function();
+    run_menu_init(current_menu);
     flip_screen();
     clear_screen(COLOR_BG);
   }  // end while
@@ -1738,76 +2321,56 @@ u32 load_dircfg(char *file_name)
         switch(loop)
         {
           case 0:
-            if(opendir(current_str) != NULL)
+            if(ensure_directory_exists(current_str))
               strcpy(g_default_rom_dir,current_str);
             else
             {
               g_default_rom_dir[0] = '\0';
-              pspDebugScreenInit();
-              printf("not open rom dir : %s\n",current_str);
-              sceKernelDelayThread(500000*2);
-              init_video();
-              video_resolution(FRAME_MENU);
+              runtime_log_printf("directory missing rom=%s", current_str);
             }
             loop++;
             break;
 
           case 1:
-            if(opendir(current_str) != NULL)
+            if(ensure_directory_exists(current_str))
               strcpy(g_default_save_dir,current_str);
             else
             {
               g_default_save_dir[0] = '\0';
-              pspDebugScreenInit();
-              printf("not open save dir : %s\n",current_str);
-              sceKernelDelayThread(500000*2);
-              init_video();
-              video_resolution(FRAME_MENU);
+              runtime_log_printf("directory missing save=%s", current_str);
             }
             loop++;
             break;
 
           case 2:
-            if(opendir(current_str) != NULL)
+            if(ensure_directory_exists(current_str))
               strcpy(g_default_cfg_dir,current_str);
             else
             {
               g_default_cfg_dir[0] = '\0';
-              pspDebugScreenInit();
-              printf("not open cfg dir : %s\n",current_str);
-              sceKernelDelayThread(500000*2);
-              init_video();
-              video_resolution(FRAME_MENU);
+              runtime_log_printf("directory missing cfg=%s", current_str);
             }
             loop++;
             break;
 
           case 3:
-            if(opendir(current_str) != NULL)
+            if(ensure_directory_exists(current_str))
               strcpy(g_default_ss_dir,current_str);
             else
             {
               g_default_ss_dir[0] = '\0';
-              pspDebugScreenInit();
-              printf("not open screen shot dir : %s\n",current_str);
-              sceKernelDelayThread(500000*2);
-              init_video();
-              video_resolution(FRAME_MENU);
+              runtime_log_printf("directory missing screenshot=%s", current_str);
             }
             loop++;
             break;
 
           case 4:
-            if(opendir(current_str) != NULL)
+            if(ensure_directory_exists(current_str))
               strcpy(g_default_cheat_dir,current_str);
             else
             {
               g_default_cheat_dir[0] = '\0';
-              pspDebugScreenInit();
-              printf("not open cheat dir : %s\n",current_str);
-              sceKernelDelayThread(500000*2);
-              init_video();
-              video_resolution(FRAME_MENU);
+              runtime_log_printf("directory missing cheat=%s", current_str);
             }
             loop++;
             break;
@@ -1945,7 +2508,7 @@ void get_savestate_filename_noshot(u32 slot, char *name_buffer)
   char savestate_ext[16];
 
   sprintf(savestate_ext, "_%d.svs", (int)slot);
-  change_ext(gamepak_filename, name_buffer, savestate_ext);
+  change_ext(gamepak_base_filename, name_buffer, savestate_ext);
 }
 
 /*--------------------------------------------------------
@@ -1959,7 +2522,7 @@ s32 save_game_config_file()
 
   if(gamepak_filename[0] == 0) return -1;
 
-  change_ext(gamepak_filename, game_config_filename, ".cfg");
+  change_ext(gamepak_base_filename, game_config_filename, ".cfg");
 
   if (g_default_cfg_dir != NULL)
     sprintf(game_config_path, "%s/%s", g_default_cfg_dir, game_config_filename);
@@ -2102,7 +2665,7 @@ static void get_savestate_filename(u32 slot, char *name_buffer)
   char savestate_ext[16];
 
   sprintf(savestate_ext, "_%d.svs", (int)slot);
-  change_ext(gamepak_filename, name_buffer, savestate_ext);
+  change_ext(gamepak_base_filename, name_buffer, savestate_ext);
 
   get_savestate_snapshot(name_buffer, g_savestate_slot_num);
 }
@@ -2163,8 +2726,8 @@ static void print_status(u32 mode)
   sprintf(print_buffer_1, msg[MSG_MENU_BATTERY], scePowerGetBatteryLifePercent(), scePowerGetBatteryLifeTime());
   PRINT_STRING_BG(print_buffer_1, COLOR_HELP_TEXT, COLOR_BG, 229, 0);
 
-  sprintf(print_buffer_1, "MAX ROM BUF: %02d MB Ver: %d.%d %s %d Build %d",
-      (int)(gamepak_ram_buffer_size/1024/1024), VERSION_MAJOR, VERSION_MINOR, VER_RELEASE, VERSION_BUILD, BUILD_COUNT);
+  sprintf(print_buffer_1, "MAX ROM BUF: %02d MB Ver: v%s",
+      (int)(gamepak_ram_buffer_size/1024/1024), PROJECT_VERSION);
   PRINT_STRING_BG(print_buffer_1, COLOR_HELP_TEXT, COLOR_BG, 229, 10);
 
   if (mode == 0)
@@ -2218,7 +2781,7 @@ static void save_ss_bmp(u16 *image)
 
   sceRtcGetCurrentClockLocalTime(&current_time);
 
-  change_ext(gamepak_filename, ss_filename, "_");
+  change_ext(gamepak_base_filename, ss_filename, "_");
 
   get_timestamp_string(timestamp, MSG_SS_FMT_0, current_time.year, current_time.month, current_time.day, 7,
     current_time.hour, current_time.minute, current_time.second, current_time.microsecond);

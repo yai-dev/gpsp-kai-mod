@@ -28,7 +28,7 @@
 #define PSP_HEAP_SIZE_MAX() PSP_HEAP_SIZE_KB(-1)
 #endif
 
-PSP_MODULE_INFO("gpSP", PSP_MODULE_USER, VERSION_MAJOR, VERSION_MINOR);
+PSP_MODULE_INFO("gpSP", PSP_MODULE_USER, PROJECT_VERSION_MAJOR, PROJECT_VERSION_MINOR);
 PSP_MAIN_THREAD_ATTR(PSP_THREAD_ATTR_USER|PSP_THREAD_ATTR_VFPU);
 PSP_MAIN_THREAD_PRIORITY(0x11);
 PSP_MAIN_THREAD_STACK_SIZE_KB(640);
@@ -75,22 +75,10 @@ vu32 vblank_count = 0;
 u32 num_skipped_frames = 0;
 u32 frames;
 
-char *lang[12] =
-  { "japanese",                // 0
-    "english",                 // 1
-    "french",                  // 2
-    "spanish",                 // 3
-    "german",                  // 4
-    "italian",                 // 5
-    "dutch",                   // 6
-    "portuguese",              // 7
-    "russian",                 // 8
-    "korean",                  // 9
-    "chinese_traditional",     // 10
-    "chinese_simplified"       // 11
+char *lang[2] =
+  { "english",                 // 0
+    "chinese_simplified"       // 1
   };
-
-#define MAX_LANG_NUM 11
 
 int date_format;
 
@@ -283,6 +271,8 @@ int SetupCallbacks()
 // mode = 2 FONT INIT ERROR
 void quit(u32 mode)
 {
+  runtime_log_printf("quit mode=%u", mode);
+
   if(mode == 0)
     {
       save_game_config_file();
@@ -311,6 +301,7 @@ int main(int argc, char *argv[])
 {
   char load_filename[MAX_FILE];
   char filename[MAX_FILE];
+  u32 bios_ret;
 
   sceDisplaySetMode(0, PSP_SCREEN_WIDTH, PSP_SCREEN_HEIGHT);
   pspDebugScreenInit();
@@ -324,18 +315,38 @@ int main(int argc, char *argv[])
   DBGOUT("\nStart gpSP\n");
 #endif
 
-  load_config_file();
+  {
+    s32 config_result = load_config_file();
+    runtime_log_enable(main_path, g_gpsp_config.debug_flag);
+    runtime_log_printf("startup version=%s main_path=%s config_result=%d",
+     PROJECT_VERSION, main_path, config_result);
+    runtime_log_printf("config language=%u emulate_core=%u log=%u fake_fat=%u boot_mode=%u",
+     g_gpsp_config.language, g_gpsp_config.emulate_core, g_gpsp_config.debug_flag,
+     g_gpsp_config.fake_fat, g_gpsp_config.boot_mode);
+  }
 
   psp_model = get_model();
   g_use_home = 1;
+  runtime_log_printf("psp model=%u", psp_model);
 
   if(pspSdkLoadStartModule("homehook.prx", PSP_MEMORY_PARTITION_KERNEL) < 0)
     g_use_home = 0;
+  runtime_log_printf("homehook enabled=%u", g_use_home);
+
+  if(pspSdkLoadStartModule("rawfatms.prx", PSP_MEMORY_PARTITION_KERNEL) < 0)
+    runtime_log_printf("rawfatms load failed");
+  else
+    runtime_log_printf("rawfatms loaded");
 
   if(psp_model == PSP_2000)
   {
     if(pspSdkLoadStartModule("dvemgr.prx", PSP_MEMORY_PARTITION_KERNEL) < 0)
+    {
+      runtime_log_printf("dvemgr load failed");
       error_msg("Error in load/start TV OUT module.\n");
+    }
+    else
+      runtime_log_printf("dvemgr loaded");
   }
 
 //  quit_flag = 0;
@@ -367,50 +378,66 @@ int main(int argc, char *argv[])
   clear_screen(COLOR_BG);
   flip_screen();
 
-  init_progress(7, "");
+  init_progress(9, "");
 
+  update_progress();
   if (load_dircfg("cfg/dir.cfg") != 0)
   {
+    runtime_log_printf("load_dircfg failed");
     pspDebugScreenInit();
     error_msg("dir.cfg Error!!");
     quit(1);
   }
-  update_progress();
+  runtime_log_printf("directories rom=%s save=%s cfg=%s ss=%s cheat=%s",
+   g_default_rom_dir, g_default_save_dir, g_default_cfg_dir, g_default_ss_dir,
+   g_default_cheat_dir);
 
+  update_progress();
   sprintf(filename,"cfg/%s.fnt",lang[g_gpsp_config.language]);
   if (load_fontcfg(filename) != 0)
   {
+    runtime_log_printf("load_fontcfg failed file=%s", filename);
     pspDebugScreenInit();
     error_msg("font.cfg Error!!");
     quit(1);
   }
-  update_progress();
+  runtime_log_printf("font config loaded file=%s", filename);
 
+  update_progress();
   sprintf(filename,"cfg/%s.msg",lang[g_gpsp_config.language]);
   if (load_msgcfg(filename) != 0)
   {
+    runtime_log_printf("load_msgcfg failed file=%s", filename);
     pspDebugScreenInit();
     error_msg("message.cfg Error!!");
     quit(1);
   }
-  update_progress();
+  runtime_log_printf("message config loaded file=%s", filename);
 
   if (load_font() != 0)
   {
+    runtime_log_printf("load_font failed");
     pspDebugScreenInit();
     error_msg("font init Error!!");
     quit(2);
   }
-  update_progress();
+  runtime_log_printf("font loaded");
+  update_progress_text(msg[MSG_INIT_FONT]);
 
+  update_progress_text(msg[MSG_INIT_ROM_BUFFER]);
   init_gamepak_buffer();
-  update_progress();
 
+  update_progress_text(msg[MSG_INIT_SYSTEM]);
   sceImposeSetHomePopup(g_gpsp_config.enable_home);
 
   gamepak_filename[0] = 0;
+  gamepak_base_filename[0] = 0;
 
-  u32 bios_ret = load_bios("gba_bios.bin");
+  update_progress_text(msg[MSG_INIT_BIOS]);
+  sceIoMkdir("./GBA", 0777);
+  sceIoMkdir("./GBA/BIOS", 0777);
+  bios_ret = load_bios("./GBA/BIOS/gba_bios.bin");
+  runtime_log_printf("load_bios result=%d", bios_ret);
   if(bios_ret == -1)
   {
     PRINT_STRING_BG(msg[MSG_ERR_BIOS_1], 0xFFFF, 0x0000, 0, 0);
@@ -419,22 +446,23 @@ int main(int argc, char *argv[])
     error_msg("");
     quit(1);
   }
-  update_progress();
+  update_progress_text(msg[MSG_INIT_BIOS_CHECK]);
   if(bios_ret == -2)
   {
     PRINT_STRING_BG(msg[MSG_ERR_BIOS_MD5], 0xFFFF, 0x0000, 0, 0);
     flip_screen();
     sceKernelDelayThread(5000000);
   }
-  update_progress();
 
   show_progress(msg[MSG_INIT_END]);
 
   if(argc > 1)
   {
+    runtime_log_printf("load_gamepak argv name=%s", (char *)argv[1]);
     if(load_gamepak((char *)argv[1]) == -1)
     {
-      printf("Failed to load gamepak %s, exiting.\n", load_filename);
+      runtime_log_printf("load_gamepak argv failed name=%s", (char *)argv[1]);
+      printf("Failed to load gamepak %s, exiting.\n", (char *)argv[1]);
       quit(1);
     }
 
@@ -452,15 +480,18 @@ int main(int argc, char *argv[])
   {
     if(load_file(file_ext, load_filename, g_default_rom_dir) == -1)
     {
+      runtime_log_printf("initial load_file cancelled or failed");
       u16 *screen_copy = copy_screen();
       menu(screen_copy);
       free(screen_copy);
     }
     else
     {
+      runtime_log_printf("initial load_file selected=%s rom_path=%s", load_filename, rom_path);
       if(load_gamepak(load_filename) == -1)
       {
         video_resolution(FRAME_MENU);
+        runtime_log_printf("initial load_gamepak failed selected=%s rom_path=%s", load_filename, rom_path);
         printf("Failed to load gamepak %s, exiting.\n", load_filename);
         sceKernelDelayThread(5000000);
         quit(1);
@@ -500,11 +531,23 @@ int main(int argc, char *argv[])
 
 u32 into_suspend()
 {
-  FILE_CLOSE(gamepak_file_large);
-  u16 *screen_copy = copy_screen();
-  u32 ret_val = menu(screen_copy);
+  u32 reopen_gamepak_file = FILE_CHECK_VALID(gamepak_file_large);
+  u16 *screen_copy;
+  u32 ret_val;
+
+  if(reopen_gamepak_file)
+    FILE_CLOSE(gamepak_file_large);
+
+  screen_copy = copy_screen();
+  runtime_log_printf("into_suspend menu enter screen_copy=%p reopen=%u",
+   screen_copy, reopen_gamepak_file);
+  ret_val = menu(screen_copy);
+  runtime_log_printf("into_suspend menu exit ret=%u", ret_val);
   free(screen_copy);
-  FILE_OPEN(gamepak_file_large, gamepak_filename_full_path, READ);
+
+  if(reopen_gamepak_file)
+    FILE_OPEN(gamepak_file_large, gamepak_filename_full_path, READ);
+
   return ret_val;
 }
 

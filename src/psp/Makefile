@@ -28,7 +28,7 @@ PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/up_gbsp_kai_launch01_s.png
 
 OBJ_NAMES       = main.o cpu_common.o cpu_asm.o cpu_c.o video.o memory.o sound.o input.o gu.o
 OBJ_NAMES      += gui.o zip.o cheats.o mips_stub.o fbm_print.o bios.o draw.o video_setting.o
-OBJ_NAMES      += pspDveManager.o homehook.o unicode.o
+OBJ_NAMES      += pspDveManager.o homehook.o rawfatms.o unicode.o runtime_log.o raw_fat.o
 
 ifeq ($(USE_ADHOC), 1)
 OBJ_NAMES      += adhoc.o
@@ -41,13 +41,7 @@ TARGET          = $(BUILD_OUT_DIR)/UO_gpSP_kai
 PSP_FW_VERSION=300
 VERSION_MODE = user
 
-ifeq ($(TEST_MODE), 1)
-VERSION_RELEASE = test
-endif
-
-VERSION_OPT = ${VERSION_RELEASE} ${VERSION_BUILD}
-
-PSP_EBOOT_TITLE = UO gpSP kai ${VERSION_MAJOR}.${VERSION_MINOR} ${VERSION_OPT} Build ${BUILD_COUNT}
+PSP_EBOOT_TITLE = UO gpSP Kai Mod
 
 VPATH           += $(SRC_DIR) $(GENERATED_DIR)
 CFLAGS          += -O3 -DPSP_BUILD -G0 -funsigned-char -fcommon
@@ -56,14 +50,11 @@ CFLAGS          += -Wall
 #CFLAGS          += -Wshadow -Wbad-function-cast -Wconversion -Wstrict-prototypes -Wmissing-declarations -Wmissing-prototypes -Wstrict-prototypes -Wnested-externs -Wredundant-decls 
 CFLAGS          +=  -funsigned-char -ffast-math -fforce-addr -fmerge-all-constants -funsafe-loop-optimizations
 
-CFLAGS          += -DVERSION_MAJOR=${VERSION_MAJOR}
-CFLAGS          += -DVERSION_MINOR=${VERSION_MINOR}
-CFLAGS          += -DVERSION_BUILD=${VERSION_BUILD}
-CFLAGS          += -DBUILD_COUNT=${BUILD_COUNT}
-
-ifeq ($(TEST_MODE), 1)
-CFLAGS          += -DTEST_MODE
-endif
+CFLAGS          += -DPROJECT_VERSION=\"${PROJECT_VERSION}\"
+CFLAGS          += -DPROJECT_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+CFLAGS          += -DPROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+CFLAGS          += -DPROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+CFLAGS          += -DENABLE_RAW_FAT_BROWSER
 
 ifeq ($(USE_DEBUG), 1)
 CFLAGS          += -DUSE_DEBUG
@@ -99,11 +90,15 @@ include ${PSPSDK}/lib/build.mak
 
 HOMEHOOK_STUB = $(GENERATED_DIR)/homehook.S
 HOMEHOOK_HEADER = $(GENERATED_DIR)/homehook.h
-PRX_FILES = $(PRX_OUT_DIR)/SystemButtons.prx \
+RAWFATMS_STUB = $(GENERATED_DIR)/rawfatms.S
+RAWFATMS_HEADER = $(GENERATED_DIR)/rawfatms.h
+PRX_FILES = $(PRX_OUT_DIR)/systembutton.prx \
             $(PRX_OUT_DIR)/dvemgr.prx \
-            $(PRX_OUT_DIR)/homehook.prx
+            $(PRX_OUT_DIR)/homehook.prx \
+            $(PRX_OUT_DIR)/rawfatms.prx
 
-EXTRA_CLEAN += $(PRX_FILES) $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER)
+EXTRA_CLEAN += $(PRX_FILES) $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER) \
+               $(RAWFATMS_STUB) $(RAWFATMS_HEADER)
 
 CFLAGS += -I$(INCLUDE_DIR) -I$(GENERATED_DIR)
 
@@ -116,10 +111,13 @@ COMMON_FILE       = $(INCLUDE_DIR)/common.h \
                                  $(INCLUDE_DIR)/sound.h \
                                  $(INCLUDE_DIR)/main.h \
                                  $(INCLUDE_DIR)/gui.h \
+                                 $(INCLUDE_DIR)/runtime_log.h \
+                                 $(INCLUDE_DIR)/raw_fat.h \
                                  $(INCLUDE_DIR)/zip.h \
                                  $(INCLUDE_DIR)/cheats.h \
                                  $(INCLUDE_DIR)/unicode.h \
                                  $(INCLUDE_DIR)/dvemgr.h \
+                                 $(RAWFATMS_HEADER) \
                                  $(HOMEHOOK_HEADER)
 
 ifeq ($(USE_ADHOC), 1)
@@ -149,6 +147,8 @@ $(BUILD_OUT_DIR)/draw.o			: ${COMMON_FILE} ${UI_COMMON_FILE} $(SRC_DIR)/draw.c $
 $(BUILD_OUT_DIR)/pspDveManager.o : $(SRC_DIR)/pspDveManager.S
 $(BUILD_OUT_DIR)/video_setting.o	: ${COMMON_FILE} $(SRC_DIR)/video_setting.c
 $(BUILD_OUT_DIR)/unicode.o		: ${COMMON_FILE} $(SRC_DIR)/unicode.c
+$(BUILD_OUT_DIR)/runtime_log.o	: ${COMMON_FILE} $(SRC_DIR)/runtime_log.c $(INCLUDE_DIR)/runtime_log.h
+$(BUILD_OUT_DIR)/raw_fat.o		: ${COMMON_FILE} $(SRC_DIR)/raw_fat.c $(INCLUDE_DIR)/raw_fat.h $(RAWFATMS_HEADER)
 
 ifeq ($(USE_ADHOC), 1)
 $(BUILD_OUT_DIR)/adhoc.o		: ${COMMON_FILE} $(SRC_DIR)/adhoc.c $(INCLUDE_DIR)/adhoc.h
@@ -159,7 +159,7 @@ $(BUILD_OUT_DIR):
 
 $(OBJS) $(TARGET).elf $(PSP_EBOOT) $(PSP_EBOOT_SFO): | $(BUILD_OUT_DIR)
 
-$(PRX_OUT_DIR)/SystemButtons.prx:
+$(PRX_OUT_DIR)/systembutton.prx:
 	$(MAKE) -C $(PRX_SOURCE_DIR)/systembuttons_prx \
 		PROJECT_ROOT=$(abspath $(PROJECT_ROOT)) \
 		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
@@ -176,7 +176,21 @@ $(PRX_OUT_DIR)/homehook.prx $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER):
 		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
 		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
+$(PRX_OUT_DIR)/rawfatms.prx $(RAWFATMS_STUB) $(RAWFATMS_HEADER): \
+	$(PRX_SOURCE_DIR)/rawfatms_prx/main.c \
+	$(PRX_SOURCE_DIR)/rawfatms_prx/rawfatms.h \
+	$(PRX_SOURCE_DIR)/rawfatms_prx/rawfatms.exp \
+	$(PRX_SOURCE_DIR)/rawfatms_prx/Makefile
+	$(MAKE) -C $(PRX_SOURCE_DIR)/rawfatms_prx \
+		PROJECT_ROOT=$(abspath $(PROJECT_ROOT)) \
+		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
+		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+
 $(BUILD_OUT_DIR)/homehook.o: $(HOMEHOOK_STUB) | $(BUILD_OUT_DIR)
+	@echo Assembling $<...
+	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
+
+$(BUILD_OUT_DIR)/rawfatms.o: $(RAWFATMS_STUB) | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
@@ -202,5 +216,6 @@ $(BUILD_OUT_DIR)/%.o: $(SRC_DIR)/%.s | $(BUILD_OUT_DIR)
 
 all: $(PSP_EBOOT) $(PRX_FILES)
 	mkdir -p $(DIST_DIR)
+	rm -f $(DIST_DIR)/SystemButtons.prx
 	cp $(PRX_FILES) $(DIST_DIR)/
 	cp $(PSP_EBOOT) $(DIST_DIR)/

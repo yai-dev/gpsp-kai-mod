@@ -28,7 +28,7 @@ include $(PSPSDK)/lib/build.mak
 all:
 	psp-build-exports -s $(PRX_EXPORTS)
 	@mkdir -p $(GENERATED_DIR) $(PRX_OUT_DIR)
-	@cp $(TARGET).prx $(PRX_OUT_DIR)/
+	@cp $(TARGET).prx $(PRX_OUT_DIR)/systembutton.prx
 	@cp $(TARGET).S $(GENERATED_DIR)/
 	@cp $(TARGET).h $(GENERATED_DIR)/
 	@rm -f $(TARGET).prx
