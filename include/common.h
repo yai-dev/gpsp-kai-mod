@@ -20,7 +20,7 @@
 
 /******************************************************************************
  * common.h
- * 共通ヘッダ
+ * Common header
  ******************************************************************************/
 
 #ifndef COMMON_H
@@ -29,7 +29,7 @@
 #define OLD_COUNT
 
 /******************************************************************************
- * ヘッダファイルの読込み
+ * Header includes
  ******************************************************************************/
 #include <stdio.h>
 #include <sys/stat.h>
@@ -68,12 +68,12 @@
 #endif
 
 /******************************************************************************
- * マクロ等の定義
+ * Macro definitions
  ******************************************************************************/
 
 typedef SceUID FILE_TAG_TYPE;
-typedef u32 FIXED16_16;    // 整数部16bit 実数部16bit の固定小数点
-typedef u32 FIXED8_24;     // 整数部 8bit 実数部24bit の固定小数点
+typedef u32 FIXED16_16;
+typedef u32 FIXED8_24;     // 8-bit integer and 24-bit fraction fixed point
 
 #define MAX_PATH 512
 #define MAX_FILE 256
@@ -197,7 +197,7 @@ typedef u32 FIXED8_24;     // 整数部 8bit 実数部24bit の固定小数点
 #define YES 1
 
 #ifdef USE_DEBUG
-// デバッグ用の設定
+// Debug settings
 #define DBG_FILE_NAME "dbg_msg.txt"
 #define DBGOUT(...) if(g_gpsp_config.debug_flag != NO) fprintf(g_dbg_file, __VA_ARGS__)
 #define DBGOUT_1(...) if(g_gpsp_config.debug_flag >= 1) fprintf(g_dbg_file, __VA_ARGS__)
@@ -211,14 +211,14 @@ u64 dbg_time_1;
 u64 dbg_time_2;
 #define GET_TIME_1() sceRtcGetCurrentTick(&dbg_time_1);
 #define GET_TIME_2() sceRtcGetCurrentTick(&dbg_time_2);
-#define WRITE_TIME(msg) DBGOUT("%s: %d μs\n",msg,(int)(dbg_time_2 - dbg_time_1));
+#define WRITE_TIME(msg) DBGOUT("%s: %d us\n",msg,(int)(dbg_time_2 - dbg_time_1));
 #else
 #define DBGOUT(...)
 #endif
 
 
 /******************************************************************************
- * ローカルなヘッダファイルの読込み
+  *
  ******************************************************************************/
 #include "cpu.h"
 #include "memory.h"

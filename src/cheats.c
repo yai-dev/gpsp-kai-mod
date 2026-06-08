@@ -20,11 +20,11 @@
 
 /******************************************************************************
  * cheat.c
- * チートの処理
+ * Cheat handling
  ******************************************************************************/
 
 /******************************************************************************
- * ヘッダファイルの読込み
+ * Header includes
  ******************************************************************************/
 #include "common.h"
 
@@ -234,8 +234,8 @@ static void process_cheat_gs1(cheat_t *cheat)
       }
 
       case 0x6:
-        if(gamepak_file_large == -1)  // オンメモリのROMの場合だけ
-          ADDRESS16(gamepak_rom, (address * 2) - 0x08000000) = (value & 0xFFFF);  // データの書込み
+        if(gamepak_file_large == -1)  // Only for ROMs loaded in memory
+          ADDRESS16(gamepak_rom, (address * 2) - 0x08000000) = (value & 0xFFFF);  // Write data
         break;
 
       // GS button down not supported yet

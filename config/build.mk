@@ -7,17 +7,17 @@ VERSION_MAJOR = 3
 VERSION_MINOR = 4
 VERSION_BUILD = 4
 
-# コンパイル条件の設定
-# バージョン表記にtestとBUILD番号を含めるかどうかの設定
+# Build options.
+# Include the test label and build number in the displayed version.
 TEST_MODE = 1
 
 USE_DEBUG = 0
 
-# WLANのON/OFF
+# Enable WLAN and ad hoc support.
 USE_ADHOC = 0
 
-#強制的に追加された32MBのメモリを使用する
+# Use the extra 32 MB memory area on supported PSP models.
 PSP_LARGE_MEMORY = 0
 
-#CPUコアのARMエミュレータを使用する
+# Use the C implementation of the ARM CPU core.
 USE_C_CORE = 0

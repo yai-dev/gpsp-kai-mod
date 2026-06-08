@@ -1706,7 +1706,7 @@ static const unsigned short *convert_table[0x100] =
 
 
 /*--------------------------------------------------------
-	Shift_JISからUSC2に変換
+	Convert Shift_JIS to USC2
 --------------------------------------------------------*/
 
 unsigned short sjis_to_ucs2(unsigned short sjis)
@@ -1721,7 +1721,7 @@ unsigned short sjis_to_ucs2(unsigned short sjis)
 
 
 /*--------------------------------------------------------
-	Shift_JISからUTF-8に変換
+	Convert Shift_JIS to UTF-8
 --------------------------------------------------------*/
 
 int sjis_to_utf8(const void *sjis_text, void *buf)
@@ -1769,7 +1769,7 @@ int sjis_to_utf8(const void *sjis_text, void *buf)
 
 
 /*--------------------------------------------------------
-	Shift_JISからUTF-16LEに変換
+	Convert Shift_JIS to UTF-16LE
 --------------------------------------------------------*/
 
 int sjis_to_utf16le(const void *sjis_text, void *buf)
@@ -1802,7 +1802,7 @@ int sjis_to_utf16le(const void *sjis_text, void *buf)
 
 
 /*--------------------------------------------------------
-	Shift_JISからUTF-16BEに変換
+	Convert Shift_JIS to UTF-16BE
 --------------------------------------------------------*/
 
 int sjis_to_utf16be(const void *sjis_text, void *buf)

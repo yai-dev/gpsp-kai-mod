@@ -20,13 +20,13 @@
 
 /******************************************************************************
  * draw.h
- * 基本描画の処理
+ * Basic drawing
  ******************************************************************************/
 #ifndef DRAW_H
 #define DRAW_H
 
 /******************************************************************************
- * マクロ等の定義
+ * Macro definitions
  ******************************************************************************/
 #define COLOR16(red, green, blue) ((blue << 10) | (green << 5) | red)
 #define GET_R16(color) (color & 0x1f)
@@ -52,7 +52,7 @@
   fbm_printVRAM( screen_address, screen_pitch, x, y, utf8, fg_color, bg_color, FBM_FONT_FILL | FBM_BACK_FILL)          \
 
 
-// 基本カラーの設定
+// Basic color settings
 #define COLOR_WHITE         COLOR16(31, 31, 31)
 #define COLOR_BLACK         COLOR16( 0,  0,  0)
 #define COLOR_TEXT          COLOR16(31, 31, 31)
@@ -70,11 +70,11 @@
 #define COLOR_FRAME         COLOR16( 0,  0,  0)
 #define COLOR_YESNO_TEXT    COLOR16( 0,  0,  0)
 /******************************************************************************
- * グローバル変数の宣言
+ * Global variable declarations
  ******************************************************************************/
 
 /******************************************************************************
- * グローバル関数の宣言
+ * Global function declarations
  ******************************************************************************/
 extern void print_string_center(u32 sy, u32 color, u32 bg_color, char *str);
 extern void print_string_shadow_center(u32 sy, u32 color, char *str);

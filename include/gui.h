@@ -20,7 +20,7 @@
 
 /******************************************************************************
  * gui.h
- * gui周りの処理
+ * GUI handling
  ******************************************************************************/
 #ifndef GUI_H
 #define GUI_H
@@ -70,7 +70,7 @@ typedef struct
 #define GBA_BIOS  1
 
 /******************************************************************************
- * グローバル変数の宣言
+ * Global variable declarations
  ******************************************************************************/
 extern u32 g_savestate_slot_num;
 extern char g_default_rom_dir[MAX_PATH];
@@ -83,7 +83,7 @@ extern gpsp_config_t g_gpsp_config;
 extern game_config_t g_game_config;
 
 /******************************************************************************
- * グローバル関数の宣言
+ * Global function declarations
  ******************************************************************************/
 s32 load_file(char **wildcards, char *result, char *default_dir_name);
 void load_game_config_file(void);

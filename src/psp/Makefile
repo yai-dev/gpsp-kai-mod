@@ -22,7 +22,7 @@ PRX_SOURCE_DIR ?= $(CURDIR)/prx
 
 PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/up_gbsp_kai_logo01_trim.png
 #PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/icon1.png
-#文字列が表示されないので保留
+# Keep this disabled because the text does not render correctly.
 PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/up_gbsp_kai_launch01_s.png
 #PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/pic1.png
 

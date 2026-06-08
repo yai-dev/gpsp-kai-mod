@@ -8,7 +8,7 @@
 
 
 #define FBM_FONT_FILL	(0x01)		// Fill Font(normal)
-#define FBM_BACK_FILL	(0x10)		// Fill BackGrand
+#define FBM_BACK_FILL	(0x10)		// Fill BACKGrand
 
 
 typedef struct
@@ -57,7 +57,7 @@ int fbm_getwidth(char *str);
 // vram: Base VRAM Addr, bufferwidth: buffer-width per line,
 // pixelformat: pixel color format (0=16bit, 1=15bit, 2=12bit, 3=32bit)
 // x: X (0-479), y: Y (0-271), str: Print String,
-// color: Font Color, back: Back Grand Color,
+// color: Font Color, back: BACK Grand Color,
 // fill: Fill Mode Flag (ex.FBM_FONT_FILL | FBM_BACK_FILL),
 // rate: Mix Rate (0-100 or -1--101)
 /////////////////////////////////////////////////////////////////////////////
@@ -68,7 +68,7 @@ int fbm_printVRAM(void *vram, int bufferwidth, int x, int y, char *str, u32 colo
 // vram: Base VRAM Addr, bufferwidth: buffer-width per line,
 // index: Font Index, isdouble: Is Double Byte Font? (0=Single, 1=Double),
 // height: Font Height, byteperline: Used 1 Line Bytes,
-// color: Font Color, back: Back Grand Color,
+// color: Font Color, back: BACK Grand Color,
 // fill: Fill Mode Flag (ex.FBM_FONT_FILL | FBM_BACK_FILL),
 // rate: Mix Rate (0-100 or -1--101)
 /////////////////////////////////////////////////////////////////////////////

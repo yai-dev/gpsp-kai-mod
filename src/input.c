@@ -22,7 +22,7 @@
 #include "common.h"
 #include <pspctrl_kernel.h>
 
-// Special thanks to psp298 for the analog->dpad code!
+
 
 void trigger_key(u32 key);
 
@@ -80,7 +80,6 @@ static u32 button_cross;
 #define BUTTON_REPEAT_START    200000
 #define BUTTON_REPEAT_CONTINUE 50000
 
-// GUI用の入力処理
 gui_action_type get_gui_input()
 {
   SceCtrlData ctrl_data;
@@ -252,7 +251,6 @@ gui_action_type get_gui_input_fs_hold(u32 button_id)
 
 u32 rapidfire_flag = 1;
 
-// エミュレーション時の入力処理
 u32 update_input()
 {
   SceCtrlData ctrl_data;
@@ -293,9 +291,8 @@ u32 update_input()
     }
     else
     {
-      tilt_sensor_x = ctrl_data.Lx * 16;    // センター 2048(0x800) 最小値 0(0x0) 最大値 1143(0xFFF) 幅 4096
-      tilt_sensor_y = ctrl_data.Ly * 16;    // センター 2048(0x800) 最小値 0(0x0) 最大値 1152(0xFFF) 幅 4096
-      //    sensorR = ctrl_data.Lx * 12.5;  // センター 1600(0x640) 最小値 0(0x0) 最大値 3200(0xC80) 幅 3200
+      tilt_sensor_x = ctrl_data.Lx * 16;
+      tilt_sensor_y = ctrl_data.Ly * 16;
     }
   }
 
@@ -306,7 +303,6 @@ u32 update_input()
   {
     if(non_repeat_buttons & button_psp_mask_to_config[i])
       button_id = gamepad_config_map[i];
-    // HOMEが押されたらMENUに移行
     if (buttons & PSP_CTRL_HOME) button_id = BUTTON_ID_MENU;
 
     switch(button_id)
@@ -439,7 +435,6 @@ void input_read_mem_savestate(u32 ver)
 void input_write_mem_savestate(u32 ver)
   input_savestate_body(WRITE_MEM, ver);
 
-// 以降OSK用のコード
 #ifdef OSK
 
 static unsigned int __attribute__((aligned(16))) list[262144];

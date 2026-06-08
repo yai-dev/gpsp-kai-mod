@@ -133,14 +133,14 @@ typedef struct
 
 typedef struct
 {
-  VIDEO_OUT_PARAMETER video_out;  /* pspDveMgrSetVideoOut のパラメータ */
-  int filter[2];                  /* MENU表示時のフィルタ */
-  TEXTURE_SIZE texture_size;      /* テクスチャサイズ */
-  TEXTURE_BIT texture_bit;        /* テクスチャの縦横のビット数 */
-  SCREEN_SIZE screen_size;        /* 表示バッファのサイズ */
-  VIEW_PORT view;                 /* 表示範囲 */
-  SPRITE screen_setting_1;        /* スプライトデータ 1 */
-  SPRITE screen_setting_2;        /* スプライトデータ 1 */
+  VIDEO_OUT_PARAMETER video_out;  /* pspDveMgrSetVideoOut parameters */
+  int filter[2];                  /* Menu display filter */
+  TEXTURE_SIZE texture_size;      /* Texture size */
+  TEXTURE_BIT texture_bit;        /* Texture width and height bit counts */
+  SCREEN_SIZE screen_size;        /* Display buffer size */
+  VIEW_PORT view;                 /* Display area */
+  SPRITE screen_setting_1;        /* Sprite data 1 */
+  SPRITE screen_setting_2;        /* Sprite data 1 */
 } SCREEN_PARAMETER;
 
 extern float *temp_vertex;

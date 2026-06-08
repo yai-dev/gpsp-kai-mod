@@ -21,7 +21,7 @@
 
 #include "common.h"
 
-#define ZIP_BUFFER_SIZE (320 * 1024) // 320KB
+#define ZIP_BUFFER_SIZE (320 * 1024)
 
 struct SZIPFileDataDescriptor
 {
@@ -44,9 +44,9 @@ struct SZIPFileHeader
 }  __attribute__((packed));
 
 
-// ZIPで圧縮されたRONのロード
-// 返り値:-2=一時ファイルを作成/-1=エラー/その他=ROMのサイズ
-// もし、ROMのサイズ>ROMバッファのサイズ の場合は一時ファイルを作成
+// Load a ROM compressed with ZIP
+// Return value: -2 creates a temporary file, -1 is error, otherwise ROM size
+// Create a temporary file if ROM size exceeds the ROM buffer size
 s32 load_file_zip(char *filename)
 {
   struct SZIPFileHeader data;
@@ -77,7 +77,7 @@ s32 load_file_zip(char *filename)
   {
     use_vram = YES;
     zip_buffer_size = ZIP_BUFFER_SIZE;
-    cbuffer = (u8 *)UNIVERSAL_VRAM_ADDR; // 汎用フレームバッファを使用
+    cbuffer = (u8 *)UNIVERSAL_VRAM_ADDR; // Use the general framebuffer
   }
 
   chdir(rom_path);
@@ -115,7 +115,7 @@ s32 load_file_zip(char *filename)
     // file is too big
     if(data.DataDescriptor.UncompressedSize > gamepak_ram_buffer_size)
       {
-        write_tmp_flag = YES; // テンポラリを使用するフラグをONに
+        write_tmp_flag = YES; // Enable the temporary file flag
         FILE_OPEN(tmp_fd, ZIP_TMP, WRITE);
       }
     else
@@ -128,22 +128,22 @@ s32 load_file_zip(char *filename)
       // ok, found
       switch(data.CompressionMethod)
       {
-        case 0: //無圧縮
+        case 0: //Stored
           retval = data.DataDescriptor.UncompressedSize;
           FILE_READ(fd, buffer, retval);
 
           goto outcode;
 
-        case 8: //圧縮
+        case 8: //Compressed
         {
           z_stream stream = {0};
           s32 err;
 
           /*
-           *   z.next_in = 入力ポインタ;
-           *   z.avail_in = 入力データの残量;
-           *   z.next_out = 出力ポインタ;
-           *   z.avail_out = 出力バッファの残量;
+           *   z.next_in = Input pointer;
+           *   z.avail_in = Remaining input data;
+           *   z.next_out = Output pointer;
+           *   z.avail_out = Remaining output buffer;
            */
 
           stream.next_in = (Bytef*)cbuffer;
@@ -184,11 +184,11 @@ s32 load_file_zip(char *filename)
                 sceKernelDcacheWritebackAll();
               }
 
-              if((write_tmp_flag == YES) && (stream.avail_out == 0)) /* 出力バッファが尽きれば */
+              if((write_tmp_flag == YES) && (stream.avail_out == 0)) /* When the output buffer is exhausted */
                 {
                   FILE_WRITE(tmp_fd, buffer, gamepak_ram_buffer_size);
-                  stream.next_out = buffer; /* 出力ポインタを元に戻す */
-                  stream.avail_out = gamepak_ram_buffer_size; /* 出力バッファ残量を元に戻す */
+                  stream.next_out = buffer;
+                  stream.avail_out = gamepak_ram_buffer_size; /* Reset the remaining output buffer */
                 }
             }
 

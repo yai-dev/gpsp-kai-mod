@@ -20,38 +20,38 @@
 
 /******************************************************************************
  * draw.c
- * 基本描画の処理
+ * Basic drawing
  ******************************************************************************/
 
 /******************************************************************************
- * ヘッダファイルの読込み
+ * Header includes
  ******************************************************************************/
 #include "common.h"
 #include <stdarg.h>
 
 /******************************************************************************
- * マクロ等の定義
+ * Macro definitions
  ******************************************************************************/
-#define progress_sx (screen_width2 - screen_width / 3)  // 中心から -160/-80
-#define progress_ex (screen_width2 + screen_width / 3)  // 中心から +160/+80
-#define progress_sy (screen_height2 + 3)                // 中心から+3
-#define progress_ey (screen_height2 + 13)               // 中心から+13
-#define yesno_sx    (screen_width2 - screen_width / 3)  // 中心から -160/-80
-#define yesno_ex    (screen_width2 + screen_width / 3)  // 中心から +160/+80
-#define yesno_sy    (screen_height2 + 3)                // 中心から+3
-#define yesno_ey    (screen_height2 + 13)               // 中心から+13
+#define progress_sx (screen_width2 - screen_width / 3)  // Center offset: -160 or -80.
+#define progress_ex (screen_width2 + screen_width / 3)  // Center offset: +160 or +80.
+#define progress_sy (screen_height2 + 3)                // Center offset: +3.
+#define progress_ey (screen_height2 + 13)               // Center offset: +13.
+#define yesno_sx    (screen_width2 - screen_width / 3)  // Center offset: -160 or -80.
+#define yesno_ex    (screen_width2 + screen_width / 3)  // Center offset: +160 or +80.
+#define yesno_sy    (screen_height2 + 3)                // Center offset: +3.
+#define yesno_ey    (screen_height2 + 13)               // Center offset: +13.
 #define progress_color COLOR16(15,15,15)
 #define progress_wait (0.5 * 1000 * 1000)
 
 #define VRAM_POS(x, y)  (screen_address + (x + y * screen_pitch));
 
 /******************************************************************************
- * グローバル関数の宣言
+ * Global function declarations
  ******************************************************************************/
 u32 yesno_dialog(char *text);
 
 /******************************************************************************
- * グローバル変数の定義
+ * Global variables
  ******************************************************************************/
 static int progress_total;
 static int progress_current;
@@ -59,19 +59,19 @@ static char progress_message[256];
 static u32 __attribute__((aligned(32))) display_list[2048];
 
 /******************************************************************************
- * ローカル変数の定義
+ * Local variables
  ******************************************************************************/
 
 /******************************************************************************
- * ローカル関数の宣言
+ * Local function declarations
  ******************************************************************************/
 void draw_dialog(u32 sx, u32 sy, u32 ex, u32 ey);
 
 /******************************************************************************
- * グローバル関数の定義
+ * Global functions
  ******************************************************************************/
 /*------------------------------------------------------
-  文字列を描画 / センタリング処理
+  Draw centered text
 ------------------------------------------------------*/
 void print_string_center(u32 sy, u32 color, u32 bg_color, char *str)
 {
@@ -82,7 +82,7 @@ void print_string_center(u32 sy, u32 color, u32 bg_color, char *str)
 }
 
 /*------------------------------------------------------
-  文字列を描画 / 影付き / センタリング処理
+  Draw centered text with shadow
 ------------------------------------------------------*/
 void print_string_shadow_center(u32 sy, u32 color, char *str)
 {
@@ -93,7 +93,7 @@ void print_string_shadow_center(u32 sy, u32 color, char *str)
 }
 
 /*------------------------------------------------------
-  水平線描画
+  Draw horizontal line
 ------------------------------------------------------*/
 void hline(u32 sx, u32 ex, u32 y, u32 color)
 {
@@ -106,7 +106,7 @@ void hline(u32 sx, u32 ex, u32 y, u32 color)
 }
 
 /*------------------------------------------------------
-  垂直線描画
+  Draw vertical line
 ------------------------------------------------------*/
 void vline(u32 x, u32 sy, u32 ey, u32 color)
 {
@@ -122,7 +122,7 @@ void vline(u32 x, u32 sy, u32 ey, u32 color)
 }
 
 /*------------------------------------------------------
-  矩形描画 (16bit)
+  Draw rectangle, 16-bit
 ------------------------------------------------------*/
 void box(u32 sx, u32 sy, u32 ex, u32 ey, u32 color)
 {
@@ -133,7 +133,7 @@ void box(u32 sx, u32 sy, u32 ex, u32 ey, u32 color)
 }
 
 /*------------------------------------------------------
-  矩形塗りつぶし
+  Fill rectangle
 ------------------------------------------------------*/
 void boxfill(u32 sx, u32 sy, u32 ex, u32 ey, u32 color)
 {
@@ -152,11 +152,11 @@ void boxfill(u32 sx, u32 sy, u32 ex, u32 ey, u32 color)
 }
 
 /*------------------------------------------------------
-  ダイアログボックス表示
+  Show dialog box
 ------------------------------------------------------*/
 void draw_dialog(u32 sx, u32 sy, u32 ex, u32 ey)
 {
-// 影の表示
+// Draw shadow
   boxfill(sx + 5, sy + 5, ex + 5, ey + 5, COLOR_DIALOG_SHADOW);
 
   hline(sx, ex - 1, sy, COLOR_FRAME);
@@ -183,9 +183,9 @@ void draw_dialog(u32 sx, u32 sy, u32 ex, u32 ey)
 }
 
 /*--------------------------------------------------------
-  yes/no ダイヤログボックス
+  yes/no dialog box
   input
-    char *text 表示テキスト
+    char *text display text
   return
     0 YES
     1 NO
@@ -212,10 +212,10 @@ u32 yesno_dialog(char *text)
 }
 
 /*--------------------------------------------------------
-  プログレスバー
+  Progress bar
 --------------------------------------------------------*/
 /*--------------------------------------------------------
-  プログレスバー初期化
+  Initialize progress bar
 --------------------------------------------------------*/
 void init_progress(u32 total, char *text)
 {
@@ -234,7 +234,7 @@ void init_progress(u32 total, char *text)
 }
 
 /*--------------------------------------------------------
-  プログレスバー更新
+  Update progress bar
 --------------------------------------------------------*/
 void update_progress(void)
 {
@@ -251,7 +251,7 @@ void update_progress(void)
 }
 
 /*--------------------------------------------------------
-  プログレスバー結果表示
+  Show progress bar result
 --------------------------------------------------------*/
 void show_progress(char *text)
 {
@@ -273,7 +273,7 @@ void show_progress(char *text)
 }
 
 /*--------------------------------------------------------
-  スクロールバー表示(メニュー画面のみ対応)
+  Show scrollbar, menu screen only
 --------------------------------------------------------*/
 #define SCROLLBAR_COLOR1 COLOR16( 0, 2, 8)
 #define SCROLLBAR_COLOR2 COLOR16(15,15,15)
@@ -302,7 +302,7 @@ void scrollbar(u32 sx, u32 sy, u32 ex, u32 ey, u32 all,u32 view,u32 now)
 }
 
 /*------------------------------------------------------
-  VRAMへのテクスチャ転送(拡大縮小つき)
+  Transfer texture to VRAM with scaling
 ------------------------------------------------------*/
 void bitblt(u32 vram_adr,u32 pitch, u32 sx, u32 sy, u32 ex, u32 ey, u32 x_size, u32 y_size, u32 *data)
 {
@@ -334,7 +334,7 @@ void bitblt(u32 vram_adr,u32 pitch, u32 sx, u32 sy, u32 ex, u32 ey, u32 x_size, 
 }
 
 /******************************************************************************
-  簡易書式付文字列表示(メニュー画面のみ対応)
+  Draw simple formatted text, menu screen only
 ******************************************************************************/
 
 #define MAX_LINES 21
@@ -352,7 +352,7 @@ static int msg_color[MAX_LINES];
 #define COLOR_MSG_TITLE COLOR16(0, 0, 0)
 
 /*--------------------------------------------------------
-  メッセージ画面の表示
+  Show message screen
 --------------------------------------------------------*/
 void msg_screen_draw()
 {
@@ -362,7 +362,7 @@ void msg_screen_draw()
 }
 
 /*--------------------------------------------------------
-  メッセージ初期化
+  Initialize message
 --------------------------------------------------------*/
 void msg_screen_init(const char *title)
 {
@@ -375,7 +375,7 @@ void msg_screen_init(const char *title)
 }
 
 /*--------------------------------------------------------
-  メッセージ消去
+  Clear message
 --------------------------------------------------------*/
 void msg_screen_clear(void)
 {
@@ -384,7 +384,7 @@ void msg_screen_clear(void)
 }
 
 /*--------------------------------------------------------
-  テキストカラー設定
+  Set text color
 --------------------------------------------------------*/
 void msg_set_text_color(u32 color)
 {
@@ -392,7 +392,7 @@ void msg_set_text_color(u32 color)
 }
 
 /*--------------------------------------------------------
-  メッセージ表示
+  Show message
 --------------------------------------------------------*/
 void msg_printf(const char *text, ...)
 {
@@ -444,5 +444,5 @@ void msg_printf(const char *text, ...)
   flip_screen();
 }
 /******************************************************************************
- * ローカル関数の定義
+ * Local functions
  ******************************************************************************/

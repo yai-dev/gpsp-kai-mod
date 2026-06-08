@@ -20,16 +20,16 @@
 
 /******************************************************************************
  * gui.c
- * GUI周りの処理
+ * GUI handling
  ******************************************************************************/
 
 /******************************************************************************
- * ヘッダファイルの読込み
+ * Header includes
  ******************************************************************************/
 #include "common.h"
 
 /******************************************************************************
- * マクロ等の定義
+ * Macro definitions
  ******************************************************************************/
 #define STATUS_ROWS 0
 #define CURRENT_DIR_ROWS 1
@@ -42,15 +42,12 @@
 
 #define GAMEPAD_MENU_WIDTH 15
 
-// gpSPの設定ファイルのヘッダー
-// ヘッダーは4byteまで
+
 #define GPSP_CONFIG_HEADER     "gpSP"
 #define GPSP_CONFIG_HEADER_U32 0x50537067
 const u32 gpsp_config_ver = 0x00010000;
 gpsp_config_t g_gpsp_config;
 
-// GAMEの設定ファイルのヘッダー
-// ヘッダーは4byteまで
 #define GAME_CONFIG_HEADER     "gcfg"
 #define GAME_CONFIG_HEADER_U32 0x67666367
 const u32 game_config_ver = 0x00010000;
@@ -250,7 +247,7 @@ typedef enum
 } MENU_ENUM;
 
 /******************************************************************************
- * グローバル変数の定義
+ * Global variables
  ******************************************************************************/
 char g_default_rom_dir[MAX_PATH];
 char g_default_save_dir[MAX_PATH];
@@ -260,7 +257,7 @@ char g_default_cheat_dir[MAX_PATH];
 u32 g_savestate_slot_num = 0;
 
 /******************************************************************************
- * ローカル変数の定義
+ * Local variables
  ******************************************************************************/
 static char m_font[MAX_PATH];
 static char s_font[MAX_PATH];
@@ -269,7 +266,7 @@ static u32 gamepad_config_line_to_button[] = { 8, 6, 7, 9, 1, 2, 3, 0, 4, 5, 11,
 static u32 analog_config_line_to_button[] = { 8, 6, 7, 9 };
 
 /******************************************************************************
- * ローカル関数の宣言
+ * Local function declarations
  ******************************************************************************/
 static void get_savestate_snapshot(char *savestate_filename, u32 slot_num);
 static void get_savestate_filename(u32 slot, char *name_buffer);
@@ -297,10 +294,10 @@ static int sort_function(const void *dest_str_ptr, const void *src_str_ptr)
 }
 
 /******************************************************************************
- * グローバル関数の定義
+ * Global functions
  ******************************************************************************/
 /*--------------------------------------------------------
-  汎用ファイル読込み
+  Generic file load
 --------------------------------------------------------*/
 s32 load_file(char **wildcards, char *result,char *default_dir_name)
 {
@@ -314,15 +311,15 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
   u32 total_dirnames_allocated;
   char **file_list;
   char **dir_list;
-  u32 num_files;                      // カレントディレクトリのファイル数
-  u32 num_dirs;                       // カレントディレクトリのフォルダ数
+  u32 num_files;
+  u32 num_dirs;
   char *file_name;
   u32 file_name_length;
   s32 ext_pos = -1;
   u32 chosen_file, chosen_dir;
   s32 return_value = 1;
-  u32 current_file_selection;         // 選択しているファイル
-  u32 current_file_scroll_value;      // スクロールの位置
+  u32 current_file_selection;
+  u32 current_file_scroll_value;
   u32 current_dir_selection;
   u32 current_dir_scroll_value;
   u32 current_file_in_scroll;
@@ -648,7 +645,6 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
               repeat = 0;
               return_value = 0;
               strcpy(result, file_list[current_file_selection]);
-              // ROMのフルパスを取得
               getcwd(rom_path, MAX_PATH);
             }
           }
@@ -739,29 +735,28 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
   return return_value;
 }
 
-//標準のキーマップ
 const u32 gamepad_config_map_init[MAX_GAMEPAD_CONFIG_MAP] =
 {
-    BUTTON_ID_MENU,     /* △ */
-    BUTTON_ID_A,        /* ○ */
-    BUTTON_ID_B,        /* × */
-    BUTTON_ID_FPS,      /* □ */
+    BUTTON_ID_MENU,
+    BUTTON_ID_A,
+    BUTTON_ID_B,
+    BUTTON_ID_FPS,
     BUTTON_ID_L,        /* [L] */
     BUTTON_ID_R,        /* [R] */
-    BUTTON_ID_DOWN,     /* ↓ */
-    BUTTON_ID_LEFT,     /* ← */
-    BUTTON_ID_UP,       /* ↑ */
-    BUTTON_ID_RIGHT,    /* → */
+    BUTTON_ID_DOWN,
+    BUTTON_ID_LEFT,
+    BUTTON_ID_UP,
+    BUTTON_ID_RIGHT,
     BUTTON_ID_SELECT,   /* [SELECT] */
     BUTTON_ID_START,    /* [START] */
-    BUTTON_ID_UP,       /* (↑) */
-    BUTTON_ID_DOWN,     /* (↓) */
-    BUTTON_ID_LEFT,     /* (←) */
-    BUTTON_ID_RIGHT     /* (→) */
+    BUTTON_ID_UP,
+    BUTTON_ID_DOWN,
+    BUTTON_ID_LEFT,
+    BUTTON_ID_RIGHT
 };
 
 /*--------------------------------------------------------
-  game cfgの初期化
+  Initialize game config
 --------------------------------------------------------*/
 void init_game_config()
 {
@@ -783,7 +778,7 @@ void init_game_config()
 }
 
 /*--------------------------------------------------------
-  gpSP cfgの初期化
+  Initialize gpSP config
 --------------------------------------------------------*/
 void init_gpsp_config()
 {
@@ -812,8 +807,8 @@ void init_gpsp_config()
 }
 
 /*--------------------------------------------------------
-  game cfgファイルの読込み
-  3/4修正
+  Load game config file
+  3/4 fix
 --------------------------------------------------------*/
 void load_game_config_file(void)
 {
@@ -822,7 +817,6 @@ void load_game_config_file(void)
   FILE_ID game_config_file;
   u32 header, ver;
 
-  // 初期値の設定
   init_game_config();
 
   change_ext(gamepak_filename, game_config_filename, ".cfg");
@@ -836,11 +830,9 @@ void load_game_config_file(void)
 
   if(FILE_CHECK_VALID(game_config_file))
   {
-    // ヘッダーのチェック
     FILE_READ_VARIABLE(game_config_file, header);
     if(header == GAME_CONFIG_HEADER_U32)
     {
-      // バージョンのチェック
       FILE_READ_VARIABLE(game_config_file, ver);
       switch(ver)
       {
@@ -858,7 +850,7 @@ void load_game_config_file(void)
 }
 
 /*--------------------------------------------------------
-  gpSP cfgファイルの読込み
+  Load gpSP config file
 --------------------------------------------------------*/
 s32 load_config_file()
 {
@@ -866,7 +858,6 @@ s32 load_config_file()
   FILE_ID gpsp_config_file;
   u32 header, ver;
 
-  // 初期値の設定
   init_gpsp_config();
   sprintf(gpsp_config_path, "%s/%s", main_path, GPSP_CONFIG_FILENAME);
 
@@ -874,7 +865,6 @@ s32 load_config_file()
 
   if(FILE_CHECK_VALID(gpsp_config_file))
   {
-    // ヘッダーのチェック
     FILE_READ_VARIABLE(gpsp_config_file, header);
     if(header != GPSP_CONFIG_HEADER_U32)
     {
@@ -897,7 +887,7 @@ s32 load_config_file()
 }
 
 /*--------------------------------------------------------
-  メニューの表示
+  Show menu
 --------------------------------------------------------*/
 u32 menu(u16 *original_screen)
 {
@@ -969,7 +959,7 @@ u32 menu(u16 *original_screen)
     msg[MSG_PAD_MENU_CFG_HELP_21]
   };
 
-  //ローカル関数の定義
+  //Local functions
   void menu_exit()
   {
     if(!first_load)
@@ -989,7 +979,6 @@ u32 menu(u16 *original_screen)
     save_config_file();
     save_game_config_file();
 
-//    if(!g_gpsp_config.update_backup_flag) // TODO タイミングを検討
       update_backup_force();
 
     if(load_file(file_ext, load_filename, g_default_rom_dir) != -1)
@@ -1085,7 +1074,6 @@ u32 menu(u16 *original_screen)
     }
   }
 
-  // メニュー:チートファイルのロード
   void menu_load_cheat_file()
   {
     char *file_ext[] = { ".cht", NULL };
@@ -1282,7 +1270,7 @@ u32 menu(u16 *original_screen)
 #endif
 
   /*--------------------------------------------------------
-     グラフィック・サウンド オプション
+     Graphics and sound options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE graphics_sound_options[] =
   {
@@ -1308,7 +1296,7 @@ u32 menu(u16 *original_screen)
   MAKE_MENU(graphics_sound, submenu_graphics_sound, NULL);
 
   /*--------------------------------------------------------
-     チート オプション
+     Cheat options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE cheats_options[] =
   {
@@ -1334,7 +1322,7 @@ u32 menu(u16 *original_screen)
   MAKE_MENU(cheats, submenu_cheats, NULL);
 
   /*--------------------------------------------------------
-     その他 オプション
+     Misc options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE misc_options[] =
   {
@@ -1364,7 +1352,7 @@ u32 menu(u16 *original_screen)
   MAKE_MENU(misc, submenu_misc, NULL);
 
   /*--------------------------------------------------------
-     セーブステート オプション
+     Save state options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE savestate_options[] =
   {
@@ -1383,7 +1371,7 @@ u32 menu(u16 *original_screen)
   MAKE_MENU(savestate, submenu_savestate, NULL);
 
   /*--------------------------------------------------------
-     ゲームパッド オプション
+     Gamepad options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE gamepad_config_options[] =
   {
@@ -1408,7 +1396,7 @@ u32 menu(u16 *original_screen)
   MAKE_MENU(gamepad_config, submenu_gamepad, NULL);
 
   /*--------------------------------------------------------
-     アナログパッド オプション
+     Analog pad options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE analog_config_options[] =
   {
@@ -1434,12 +1422,12 @@ u32 menu(u16 *original_screen)
 
 #ifdef USE_ADHOC
   /*--------------------------------------------------------
-     ADHOC オプション
+     Ad hoc options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE adhoc_options[] =
   {
-    ACTION_OPTION(adhoc_connect_menu, NULL, "adhoc connect", "adhoc connect", 0),                                                      /*  0行目 */
-    ACTION_OPTION(adhoc_disconnect_menu, NULL, "adhoc disconnect", "adhoc disconnect", 1),                                                      /*  0行目 */
+    ACTION_OPTION(adhoc_connect_menu, NULL, "adhoc connect", "adhoc connect", 0),
+    ACTION_OPTION(adhoc_disconnect_menu, NULL, "adhoc disconnect", "adhoc disconnect", 1),
 
 
 
@@ -1461,30 +1449,30 @@ u32 menu(u16 *original_screen)
 #endif
 
   /*--------------------------------------------------------
-     メイン オプション
+     Main options
   --------------------------------------------------------*/
   MENU_OPTION_TYPE main_options[] =
   {
-    ACTION_OPTION(menu_load, NULL, msg[MSG_MAIN_MENU_7], msg[MSG_MAIN_MENU_HELP_7], 0),                                              /* 11行目 */
-    ACTION_OPTION(menu_exit, NULL, msg[MSG_MAIN_MENU_9], msg[MSG_MAIN_MENU_HELP_9], 1),                                              /* 13行目 */
-    ACTION_OPTION(menu_restart, NULL, msg[MSG_MAIN_MENU_8], msg[MSG_MAIN_MENU_HELP_8], 2),                                           /* 12行目 */
+    ACTION_OPTION(menu_load, NULL, msg[MSG_MAIN_MENU_7], msg[MSG_MAIN_MENU_HELP_7], 0),
+    ACTION_OPTION(menu_exit, NULL, msg[MSG_MAIN_MENU_9], msg[MSG_MAIN_MENU_HELP_9], 1),
+    ACTION_OPTION(menu_restart, NULL, msg[MSG_MAIN_MENU_8], msg[MSG_MAIN_MENU_HELP_8], 2),
 
-    NUMERIC_SELECTION_ACTION_OPTION(menu_load_state, NULL, msg[MSG_MAIN_MENU_1], &g_savestate_slot_num, 11, msg[MSG_MAIN_MENU_HELP_1], 4),  /*  2行目 */
-    NUMERIC_SELECTION_ACTION_OPTION(menu_save_state, NULL, msg[MSG_MAIN_MENU_2], &g_savestate_slot_num, 11, msg[MSG_MAIN_MENU_HELP_2], 5),  /*  3行目 */
-    SUBMENU_OPTION(&savestate_menu, msg[MSG_MAIN_MENU_3], msg[MSG_MAIN_MENU_HELP_3], 6),                                              /*  4行目 */
+    NUMERIC_SELECTION_ACTION_OPTION(menu_load_state, NULL, msg[MSG_MAIN_MENU_1], &g_savestate_slot_num, 11, msg[MSG_MAIN_MENU_HELP_1], 4),
+    NUMERIC_SELECTION_ACTION_OPTION(menu_save_state, NULL, msg[MSG_MAIN_MENU_2], &g_savestate_slot_num, 11, msg[MSG_MAIN_MENU_HELP_2], 5),
+    SUBMENU_OPTION(&savestate_menu, msg[MSG_MAIN_MENU_3], msg[MSG_MAIN_MENU_HELP_3], 6),
 
-    SUBMENU_OPTION(&cheats_menu, msg[MSG_MAIN_MENU_6], msg[MSG_MAIN_MENU_HELP_6], 8),                                            /*  9行目 */
+    SUBMENU_OPTION(&cheats_menu, msg[MSG_MAIN_MENU_6], msg[MSG_MAIN_MENU_HELP_6], 8),
 
-    SUBMENU_OPTION(&gamepad_config_menu, msg[MSG_MAIN_MENU_4], msg[MSG_MAIN_MENU_HELP_4], 10),                                         /*  6行目 */
-    SUBMENU_OPTION(&analog_config_menu, msg[MSG_MAIN_MENU_5], msg[MSG_MAIN_MENU_HELP_5], 11),                                          /*  7行目 */
+    SUBMENU_OPTION(&gamepad_config_menu, msg[MSG_MAIN_MENU_4], msg[MSG_MAIN_MENU_HELP_4], 10),
+    SUBMENU_OPTION(&analog_config_menu, msg[MSG_MAIN_MENU_5], msg[MSG_MAIN_MENU_HELP_5], 11),
 #ifdef USE_ADHOC
-    SUBMENU_OPTION(&adhoc_menu, "adhoc", "adhoc", 12),                                                                                 /*  8行目 */
+    SUBMENU_OPTION(&adhoc_menu, "adhoc", "adhoc", 12),
 #endif
-    SUBMENU_OPTION(&graphics_sound_menu, msg[MSG_MAIN_MENU_0], msg[MSG_MAIN_MENU_HELP_0], 13),                                         /*  0行目 */
-    SUBMENU_OPTION(&misc_menu, msg[MSG_MAIN_MENU_11], msg[MSG_MAIN_MENU_HELP_11], 14),                                                                                   /* 10行目 */
+    SUBMENU_OPTION(&graphics_sound_menu, msg[MSG_MAIN_MENU_0], msg[MSG_MAIN_MENU_HELP_0], 13),
+    SUBMENU_OPTION(&misc_menu, msg[MSG_MAIN_MENU_11], msg[MSG_MAIN_MENU_HELP_11], 14),
 
 
-    ACTION_OPTION(menu_quit, NULL, msg[MSG_MAIN_MENU_10], msg[MSG_MAIN_MENU_HELP_10], 16)                                             /* 15行目 */
+    ACTION_OPTION(menu_quit, NULL, msg[MSG_MAIN_MENU_10], msg[MSG_MAIN_MENU_HELP_10], 16)
   };
 
   MAKE_MENU(main, submenu_main, NULL);
@@ -1533,9 +1521,8 @@ u32 menu(u16 *original_screen)
     }
   }
 
-  // ローカル関数の定義 終了
+  // End of local function definitions
 
-  // ここからメニューの処理
 
   pause_sound(1);
 
@@ -1545,7 +1532,6 @@ u32 menu(u16 *original_screen)
 
   clear_screen(COLOR_BG);
 
-  // MENU時は222MHz
   set_cpu_clock(10);
 
   if(gamepak_filename[0] == 0)
@@ -1574,7 +1560,6 @@ u32 menu(u16 *original_screen)
 
   current_menu->init_function();
 
-  // メニューのメインループ
   while(repeat)
   {
 
@@ -1700,7 +1685,6 @@ u32 menu(u16 *original_screen)
     clear_screen(COLOR_BG);
   }  // end while
 
-// menu終了時の処理
   button_up_wait();
 
   clear_screen(0);
@@ -1730,7 +1714,7 @@ void button_up_wait()
 }
 
 
-u32 load_dircfg(char *file_name)  // TODO:スマートな実装に書き直す
+u32 load_dircfg(char *file_name)
 {
   int loop;
   int next_line;
@@ -1845,7 +1829,7 @@ u32 load_dircfg(char *file_name)  // TODO:スマートな実装に書き直す
   return -1;
 }
 
-u32 load_fontcfg(char *file_name)  // TODO:スマートな実装に書き直す
+u32 load_fontcfg(char *file_name)
 {
   int loop;
   int next_line;
@@ -1919,13 +1903,12 @@ u32 load_msgcfg(char *file_name)
         if (loop <= (MSG_END + 1 + next_line)) {
           if (next_line == 0)
           {
-            // 新しい行の場合
-            msg[loop] = &msg_data[offset];  // 新しい行
+            msg[loop] = &msg_data[offset];
             next_line = 1;
             loop++;
           }
           strcpy(&msg_data[offset], current_str);
-          offset = offset + strlen(current_str);  // offset はNULLの位置を示す
+          offset = offset + strlen(current_str);
         }
       }
       else
@@ -1950,7 +1933,7 @@ u32 load_msgcfg(char *file_name)
 }
 
 /*--------------------------------------------------------
-  フォントの読込
+  Load font
 --------------------------------------------------------*/
 u32 load_font()
 {
@@ -1966,7 +1949,7 @@ void get_savestate_filename_noshot(u32 slot, char *name_buffer)
 }
 
 /*--------------------------------------------------------
-  game cfgファイルの書込
+  Write game config file
 --------------------------------------------------------*/
 s32 save_game_config_file()
 {
@@ -2000,7 +1983,7 @@ s32 save_game_config_file()
 }
 
 /*--------------------------------------------------------
-  gpSP cfgファイルの書込
+  Write gpSP config file
 --------------------------------------------------------*/
 s32 save_config_file()
 {
@@ -2028,7 +2011,7 @@ s32 save_config_file()
 }
 
 /******************************************************************************
- * ローカル関数の定義
+ * Local functions
  ******************************************************************************/
 static void get_savestate_snapshot(char *savestate_filename, u32 slot_num)
   {

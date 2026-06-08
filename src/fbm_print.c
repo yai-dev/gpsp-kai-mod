@@ -4,7 +4,7 @@
                                                                       by mok
 ****************************************************************************/
 
-// gpSP用に不必要な部分を削除(32bit modeなど)
+
 
 #include "common.h"
 
@@ -45,7 +45,7 @@ static u8 utf8_ucs2(const char *utf8, u16 *ucs);
 static u32 ucslen(const u16 *ucs);
 
 /*------------------------------------------------------
-  フォントの初期設定
+  Initialize font state
   s_path: Single Byte Font (ex.ASCII)
   d_path: Double Byte Font (ex.SJIS)
 ------------------------------------------------------*/
@@ -130,7 +130,7 @@ int fbm_init(char *m_path, char *s_path)
 }
 
 /*------------------------------------------------------
-  フォントの解放
+  Release font resources
 ------------------------------------------------------*/
 void fbm_freeall()
 {
@@ -149,7 +149,7 @@ void fbm_freeall()
 	fbmMaxCol = fbmMaxRow = 0;
 }
 /*------------------------------------------------------
-  文字列の横幅を計算
+  Calculate string width
   str: Draw String
   RET: Draw Width
 ------------------------------------------------------*/
@@ -191,12 +191,12 @@ int fbm_getwidth(char *str)
 }
 
 /*------------------------------------------------------
-  指定したフレームバッファに文字列を書込む
+  Write text to the selected framebuffer
   Print String: Base VRAM Addr + XY Pixel
   vram: Base VRAM Addr
   bufferwidth: buffer-width per line,
   x: X (0-479), y: Y (0-271), str: Print String,
-  color: Font Color, back: Back Grand Color,
+  color: Font Color, back: BACK Grand Color,
   fill: Fill Mode Flag (ex.FBM_FONT_FILL | FBM_BACK_FILL),
 ------------------------------------------------------*/
 int fbm_printVRAM(void *vram, int bufferwidth, int x, int y, char *str, u32 color, u32 back, u8 fill)
@@ -212,7 +212,6 @@ int fbm_printVRAM(void *vram, int bufferwidth, int x, int y, char *str, u32 colo
   if (x >= 0) nextx = x % FBM_PSP_WIDTH;
   if (y >= 0) nexty = y % FBM_PSP_HEIGHT;
 
-  // utf-8nをUCS2に変換
   utf8_ucs2(str, ucs);
   len = ucslen(ucs);
 
@@ -245,13 +244,12 @@ int fbm_printVRAM(void *vram, int bufferwidth, int x, int y, char *str, u32 colo
   return 0;
 }
 
-// TODO GUでの描画
 /////////////////////////////////////////////////////////////////////////////
 // Print String Subroutine (Draw VRAM)
 // vram: Base VRAM Addr, bufferwidth: buffer-width per line,
 // index: Font Index, isdouble: Is Double Byte Font? (0=Single, 1=Double),
 // height: Font Height, byteperline: Used 1 Line Bytes,
-// color: Font Color, back: Back Grand Color,
+// color: Font Color, back: BACK Grand Color,
 // fill: Fill Mode Flag (ex.FBM_FONT_FILL | FBM_BACK_FILL),
 /////////////////////////////////////////////////////////////////////////////
 void fbm_printSUB(void *vram, int bufferwidth, int index, int isdouble, int height, int byteperline, u32 color, u32 back, u8 fill)
@@ -288,7 +286,6 @@ void fbm_printSUB(void *vram, int bufferwidth, int index, int isdouble, int heig
     index = i * byteperline;
     pt = font->font[index++];
 
-    // ビットマップの表示
     for (j = 0; j < *(font->width); j++)
     {
       if (shift >= 8)
@@ -299,11 +296,9 @@ void fbm_printSUB(void *vram, int bufferwidth, int index, int isdouble, int heig
 
       if (pt & 0x80)
       {
-        // 文字描画時
         if (fill & 0x01)
           *vptr =  (u16)color;
       }
-      // 背景描画時
       else
       {
         if (fill & 0x10)
@@ -491,8 +486,8 @@ fbm_font_t * fbm_getfont(u16 index, u8 isdouble)
 }
 
 /*------------------------------------------------------
-  UTF-8をucs2に変換
-  return 次の文字へのポインタ
+  Convert UTF-8 to UCS2
+  return pointer to the next character
 ------------------------------------------------------*/
 static const char* utf8decode(const char *utf8, u16 *ucs)
 {

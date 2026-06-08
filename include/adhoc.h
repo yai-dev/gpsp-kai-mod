@@ -31,9 +31,9 @@
 #define ADHOC_DATATYPE_USER3  0x40
 #define ADHOC_DATATYPE_USER4  0x80
 
-// データの最小単位
-// 各データのサイズは異なるサイズになるように設定した方が安全
-// データサイズが0x400を超える場合は0x400に設定
+// Minimum data unit.
+// Keep each data size distinct when possible.
+// Clamp data size to 0x400 when it exceeds 0x400.
 #define ADHOC_DATASIZE_ACK    (1 + sizeof(int))
 #define ADHOC_DATASIZE_SYNC   (1 + sizeof(unsigned char))
 #define ADHOC_DATASIZE_INPUT  (1 + sizeof(ADHOC_DATA))
@@ -52,7 +52,7 @@
 #define MULTI_KILL  0xFF
 
 /******************************************************************************
- * グローバル関数の宣言
+ * Global function declarations
  ******************************************************************************/
 u32 load_adhoc_modules(void);
 

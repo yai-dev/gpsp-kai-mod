@@ -21,13 +21,13 @@
 
 /******************************************************************************
  * sound.h
- * サウンド周りの処理
+ * Sound handling
  ******************************************************************************/
 #ifndef SOUND_H
 #define SOUND_H
 
 /******************************************************************************
- * マクロ等の定義
+ * Macro definitions
  ******************************************************************************/
 typedef enum
 {
@@ -57,8 +57,7 @@ typedef struct
   u32 fifo_base;
   u32 fifo_top;
   FIXED16_16 fifo_fractional;
-  // The + 1 is to give some extra room for linear interpolation
-  // when wrapping around.
+  // The extra slot leaves room for linear interpolation when wrapping around.
   u32 buffer_index;
   DIRECT_SOUND_STATUS_TYPE status;
   DIRECT_SOUND_VOLUME_TYPE volume;
@@ -96,7 +95,7 @@ typedef struct
   s8 *sample_data;
 } GBC_SOUND_STRUCT;
 
-#define BUFFER_SIZE (0xffff)                        // バッファのバイト数。変更しないこと
+#define BUFFER_SIZE (0xffff)                        // Sound buffer size in bytes. Do not change.
 
 #define SOUND_FREQUENCY (44100)
 
@@ -287,7 +286,7 @@ typedef struct
    FLOAT_TO_FP16_16(SYS_CLOCK / (timer_reload * SOUND_FREQUENCY))             \
 
 /******************************************************************************
- * グローバル変数の宣言
+ * Global variable declarations
  ******************************************************************************/
 extern DIRECT_SOUND_STRUCT direct_sound_channel[2];
 extern GBC_SOUND_STRUCT gbc_sound_channel[4];

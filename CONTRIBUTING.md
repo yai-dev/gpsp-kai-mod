@@ -1,10 +1,11 @@
 # Contributing
 
-本仓库优先保证 PSPDEV Docker 构建可重复。结构调整、源码修改和文档更新都应以可验证为准。
+This repository is still close to the old PSP codebase. Keep changes small and
+easy to verify.
 
-## 基本流程
+## Before committing
 
-提交前至少运行：
+Run the Docker build unless the change is documentation only:
 
 ```sh
 ./scripts/build-docker.sh make clean
@@ -12,24 +13,28 @@
 git diff --check
 ```
 
-构建会递增 `VERSION` 中的 `BUILD_COUNT`。验证构建后，如果本次改动不需要记录新的构建号，
-应在提交前恢复该文件。
+A full build increments `BUILD_COUNT` in `VERSION`. If the change does not need
+a new build number, restore `VERSION` before committing.
 
-## 目录约定
+## Layout rules
 
-- `src/`：`.c`、`.S` 等源码文件，以及 PSP 平台构建入口。
-- `include/`：项目头文件。
-- `config/`：构建配置和运行时配置源文件。
-- `assets/`：运行时字体、EBOOT 图像素材和历史归档。
-- `scripts/`：可重复使用的维护脚本。
-- `tools/`：历史工具和辅助工具。
-- `build/`：构建中间产物，不提交。
-- `dist/`：交付包，不提交。
+- Put C and assembly source files in `src/`.
+- Put project headers in `include/`.
+- Put build settings and runtime configuration templates in `config/`.
+- Put runtime assets in `assets/`.
+- Put reusable maintenance scripts in `scripts/`.
+- Put small source controlled tools in `tools/`.
+- Keep generated files out of source directories.
+- Keep build output in `build/` and PSP package output in `dist/`.
 
-## 变更原则
+## Text rules
 
-- 不把生成文件提交到源码目录。
-- 不提交 BIOS、ROM、存档、调试日志或本地 IDE 元数据。
-- 移动文件后同步 Makefile、文档和验证命令。
-- 警告清理与行为变更分开提交。
-- 历史资料默认迁入 `assets/archive/`，删除前需要先确认来源和用途。
+- Write project documentation in English.
+- Store text files as UTF-8 unless a runtime format requires something else.
+- Use English comments in source files, Makefiles, scripts, and configuration.
+- Do not add BIOS files, ROMs, save data, local logs, or IDE metadata.
+
+## Change boundaries
+
+Separate mechanical cleanup from behavior changes. A path move, warning cleanup,
+and emulator fix should usually be three commits.

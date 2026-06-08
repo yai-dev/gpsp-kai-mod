@@ -23,7 +23,7 @@
 
 u32 mips_update_gba(u32 pc);
 
-// Although these are defined as a function, don't call them as
+
 // such (jump to it instead)
 void mips_indirect_branch_arm(u32 address);
 void mips_indirect_branch_thumb(u32 address);
@@ -1308,9 +1308,6 @@ typedef enum
 #define generate_op_mvn_imm(_rd, _rn)                                         \
   generate_load_imm(_rd, (~imm))                                              \
 
-// フラグの変更 TODO
-// 論理演算
-// Vフラグは変化しない
 #define generate_op_logic_flags(_rd)                                          \
   if(check_generate_n_flag)                                                   \
   {                                                                           \

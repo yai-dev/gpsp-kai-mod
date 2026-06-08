@@ -20,13 +20,13 @@
 
 /******************************************************************************
  * main.h
- * メインヘッダ
+ * Main header
  ******************************************************************************/
 #ifndef MAIN_H
 #define MAIN_H
 
 /******************************************************************************
- * マクロ等の定義
+ * Macro definitions
  ******************************************************************************/
 typedef enum
 {
@@ -68,22 +68,22 @@ typedef enum
   no_frameskip
 } FRAMESKIP_TYPE;
 
-// PSPの種類
+// PSP model
 typedef enum
 {
   PSP_1000, /* PSP-1000 all CFW or PSP-2000*/
   PSP_2000, /* PSP-2000 CFW 3.71 M33-3 or higher */
 } MODEL_TYPE;
 
-// TODO:タイマーカウンタ周りの処理は再検討
+// TODO:Timer counter handling needs review
 
-// タイマーリロード時のカウンタの設定(この時点ではタイマーにセットされない)
-// タイマースタート時にカウンタに設定される
-// ただし、32bitアクセス時には即座にタイマーにセットされる
-// 実機では0~0xFFFFだが、gpSP内部では (0x10000~1)<<prescale(0,6,8,10)の値をとる
-// 各カウンターにリロードする際にprescale分シフトされる
-// TODO:32bitアクセスと8/16bitアクセスで処理を分ける必要がある
-// 8/16ビットアクセス時には呼び出す必要がない？
+// Set the counter on timer reload. It is not applied to the timer yet
+// Applied to the counter when the timer starts
+// 32-bit access applies it to the timer immediately
+// Hardware uses 0 to 0xFFFF, while gpSP stores (0x10000 to 1) << prescale(0,6,8,10)
+// Reload shifts each counter by the prescale amount
+// TODO:split 32-bit access from 8/16-bit access
+// May not be needed for 8/16-bit access
 #define COUNT_TIMER(timer_number)                                             \
   timer[timer_number].reload = 0x10000 - value;                               \
   if(timer_number < 2)                                                        \
@@ -93,48 +93,48 @@ typedef enum
     SOUND_UPDATE_FREQUENCY_STEP(timer_number);                                \
   }                                                                           \
 
-// タイマーの値の調整
-// TODO:調整必要
+// Adjust timer values
+// TODO:Needs tuning
 #define ADJUST_SOUND_BUFFER(timer_number, channel)                            \
   if(timer[timer_number].direct_sound_channels & (0x01 << channel))           \
   {                                                                           \
     direct_sound_channel[channel].buffer_index = gbc_sound_buffer_index;      \
   }                                                                           \
 
-// タイマーのアクセスとカウント開始処理
+// Timer access and count start handling
 #define TRIGGER_TIMER(timer_number)                                           \
   if(value & 0x80)                                                            \
   {                                                                           \
-    /* スタートビットが”1”だった場合 */                                     \
+    /* If the start bit is 1 */                                     \
     if(timer[timer_number].status == TIMER_INACTIVE)                          \
     {                                                                         \
-      /* タイマーが停止していた場合 */                                        \
-      /* 各種設定をして、タイマー作動 */                                      \
+      /* If the timer was stopped */                                        \
+      /* Apply settings and start the timer */                                      \
                                                                               \
-      /* リロード値を読み込む */                                              \
+      /* Read reload value */                                              \
       u32 timer_reload = timer[timer_number].reload;                          \
                                                                               \
-      /* カスケードモードか判別(タイマー0以外)*/                              \
+      /* Check cascade mode, except timer 0*/                              \
       if(((value >> 2) & 0x01) && (timer_number != 0))                        \
       {                                                                       \
-        /* カスケードモード */                                                \
+        /* Cascade mode */                                                \
         timer[timer_number].status = TIMER_CASCADE;                           \
-        /* プリスケールの設定 */                                              \
+        /* Set prescale */                                              \
         timer[timer_number].prescale = 0;                                     \
       }                                                                       \
       else                                                                    \
       {                                                                       \
-        /* プリスケールモード */                                              \
+        /* Prescale mode */                                              \
         timer[timer_number].status = TIMER_PRESCALE;                          \
         u32 prescale = prescale_table[value & 0x03];                          \
-        /* プリスケールの設定 */                                              \
+        /* Set prescale */                                              \
         timer[timer_number].prescale = prescale;                              \
       }                                                                       \
                                                                               \
-      /* IRQの設定 */                                                         \
+      /* Set IRQ */                                                         \
       timer[timer_number].irq = (value >> 6) & 0x01;                          \
                                                                               \
-      /* カウンタを設定 */                                                    \
+      /* Set counter */                                                    \
       timer[timer_number].count = timer_reload << timer[timer_number].prescale; \
       ADDRESS16(io_registers, 0x100 + (timer_number * 4)) =                   \
       0x10000 - timer_reload;                                                 \
@@ -144,7 +144,7 @@ typedef enum
                                                                               \
       if(timer_number < 2)                                                    \
       {                                                                       \
-        /* 小数点以下を切り捨てていたので、GBCサウンドと同様の処理にした*/    \
+        /* Use the same handling as GBC sound instead of truncating the fractional part*/    \
         SOUND_UPDATE_FREQUENCY_STEP(timer_number);                            \
         ADJUST_SOUND_BUFFER(timer_number, 0);                                 \
         ADJUST_SOUND_BUFFER(timer_number, 1);                                 \
@@ -161,7 +161,7 @@ typedef enum
   ADDRESS16(io_registers, 0x102 + (timer_number * 4)) = value;                \
 
 /******************************************************************************
- * グローバル変数の宣言
+ * Global variable declarations
  ******************************************************************************/
 extern u32 g_execute_cycles;
 //extern u32 global_cycles_per_instruction;
@@ -179,7 +179,7 @@ extern char *lang[12];
 extern u32 g_use_home;
 
 /******************************************************************************
- * グローバル関数の宣言
+ * Global function declarations
  ******************************************************************************/
 void set_cpu_clock(u32 clock);
 u32 update_gba();

@@ -303,6 +303,6 @@ enum MSG
 };
 
 char *msg[MSG_END];
-char msg_data[16 * 1024]; // メッセージ用のデータ 16kb
+char msg_data[16 * 1024]; // Message data 16kb
 
 #endif
