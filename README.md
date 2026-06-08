@@ -23,7 +23,7 @@ uses the PSPDEV toolchain from that container.
 - `src/`: emulator source code and PSP integration code.
 - `prx/`: source for kernel PRX modules.
 - `gpsp/`: main EBOOT build directory.
-- `build/`: generated PRX stubs and staged PRX build outputs.
+- `build/`: generated files and local build intermediates.
 - `obj/`: final local PSP package output.
 - `cfg/`, `font/`, `image/`: runtime assets.
 - `documents/`: historical user and technical documents.

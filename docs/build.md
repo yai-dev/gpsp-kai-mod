@@ -52,10 +52,10 @@ A full build also creates and copies PSP build artifacts.
 Use `make -n` for command inspection when you do not want those side effects.
 
 Generated PRX stubs are staged under `build/generated/`, PRX binaries under
-`build/prx/`, and the local package output under `obj/`. These directories are
-ignored by Git. Historical generated files that already exist in `src/` and
-`gpsp/` are kept as provenance payload until they can be removed in a separate
-cleanup pass.
+`build/prx/`, and main EBOOT intermediates under `build/gpsp/`. The local
+package output is copied to `obj/`. These directories are ignored by Git.
+Historical generated files that already exist in `src/` and `gpsp/` are kept as
+provenance payload until they can be removed in a separate cleanup pass.
 
 ## Verified State
 

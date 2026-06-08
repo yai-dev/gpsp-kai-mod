@@ -10,21 +10,28 @@ include ../build_count.inc
 PSPSDK          = ${shell psp-config --pspsdk-path}
 PREFIX          = ${shell psp-config --psp-prefix}
 
+BUILD_OUT_DIR  ?= ../build/gpsp
+GENERATED_DIR  ?= ../build/generated
+PRX_OUT_DIR    ?= ../build/prx
+DIST_DIR       ?= ../obj
+
 PSP_EBOOT_ICON  = ../image/up_gbsp_kai_logo01_trim.png
 #PSP_EBOOT_ICON  = ../image/icon1.png
 #文字列が表示されないので保留
 PSP_EBOOT_PIC1  = ../image/up_gbsp_kai_launch01_s.png
 #PSP_EBOOT_PIC1  = ../image/pic1.png 
 
-OBJS            = main.o cpu_common.o cpu_asm.o cpu_c.o video.o memory.o sound.o input.o gu.o
-OBJS           += gui.o zip.o cheats.o mips_stub.o fbm_print.o bios.o draw.o video_setting.o
-OBJS           += pspDveManager.o homehook.o unicode.o
+OBJ_NAMES       = main.o cpu_common.o cpu_asm.o cpu_c.o video.o memory.o sound.o input.o gu.o
+OBJ_NAMES      += gui.o zip.o cheats.o mips_stub.o fbm_print.o bios.o draw.o video_setting.o
+OBJ_NAMES      += pspDveManager.o homehook.o unicode.o
 
 ifeq ($(USE_ADHOC), 1)
-OBJS           += adhoc.o
+OBJ_NAMES      += adhoc.o
 endif
 
-TARGET          = UO_gpSP_kai
+OBJS            = $(addprefix $(BUILD_OUT_DIR)/,$(OBJ_NAMES))
+
+TARGET          = $(BUILD_OUT_DIR)/UO_gpSP_kai
 
 PSP_FW_VERSION=300
 VERSION_MODE = user
@@ -70,7 +77,10 @@ CFLAGS          += -DUSE_EXT_MEM
 endif
 
 ASFLAGS         = ${CFLAGS}
-EXTRA_TARGETS   = EBOOT.PBP
+PSP_EBOOT       = $(BUILD_OUT_DIR)/EBOOT.PBP
+PSP_EBOOT_SFO   = $(BUILD_OUT_DIR)/PARAM.SFO
+EXTRA_TARGETS   = $(PSP_EBOOT)
+EXTRA_CLEAN    += UO_gpSP_kai.elf UO_gpSP_kai_strip.elf EBOOT.PBP PARAM.SFO $(OBJ_NAMES)
 
 #LDFLAGS += -Wl,-Map gpSP.map
 
@@ -83,9 +93,6 @@ endif
 include ${PSPSDK}/lib/build.mak
 
 SRC_DIR = ../src/
-GENERATED_DIR ?= ../build/generated
-PRX_OUT_DIR ?= ../build/prx
-DIST_DIR ?= ../obj
 
 CFLAGS += -I$(GENERATED_DIR)
 
@@ -110,50 +117,55 @@ UI_COMMON_FILE  = ${SRC_DIR}fbm_print.h \
                                  ${SRC_DIR}draw.h \
                                  ${SRC_DIR}message.h
 
-main.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}main.c
-cpu_common.o	: ${COMMON_FILE} ${SRC_DIR}cpu_common.c
-cpu_asm.o		: ${COMMON_FILE} ${SRC_DIR}cpu_asm.c
-cpu_c.o			: ${COMMON_FILE} ${SRC_DIR}cpu_c.c
-video.o			: ${COMMON_FILE} ${SRC_DIR}video.c 
-gu.o			: ${COMMON_FILE} ${SRC_DIR}dvemgr.h ${SRC_DIR}gu.c 
-memory.o		: ${COMMON_FILE} ${SRC_DIR}memory.c
-sound.o			: ${COMMON_FILE} ${SRC_DIR}sound.c
-input.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}homehook.h ${SRC_DIR}input.c
-gui.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}homehook.h ${SRC_DIR}gui.c
-zip.o			: ${COMMON_FILE} ${SRC_DIR}zip.c
-cheats.o		: ${COMMON_FILE} ${SRC_DIR}cheats.c
-mips_stub.o		: ${SRC_DIR}mips_stub.S
-fbm_print.o		: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}fbm_print.c
-bios.o			: ${COMMON_FILE} ${SRC_DIR}bios.c ${SRC_DIR}bios.h
-draw.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}draw.c ${SRC_DIR}draw.h
-pspDveManager.o : ${SRC_DIR}pspDveManager.S
-video_setting.o	: ${COMMON_FILE} ${SRC_DIR}video_setting.c
-unicode.o		: ${COMMON_FILE} ${SRC_DIR}unicode.c
+$(BUILD_OUT_DIR)/main.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}main.c
+$(BUILD_OUT_DIR)/cpu_common.o	: ${COMMON_FILE} ${SRC_DIR}cpu_common.c
+$(BUILD_OUT_DIR)/cpu_asm.o		: ${COMMON_FILE} ${SRC_DIR}cpu_asm.c
+$(BUILD_OUT_DIR)/cpu_c.o		: ${COMMON_FILE} ${SRC_DIR}cpu_c.c
+$(BUILD_OUT_DIR)/video.o		: ${COMMON_FILE} ${SRC_DIR}video.c
+$(BUILD_OUT_DIR)/gu.o			: ${COMMON_FILE} ${SRC_DIR}dvemgr.h ${SRC_DIR}gu.c
+$(BUILD_OUT_DIR)/memory.o		: ${COMMON_FILE} ${SRC_DIR}memory.c
+$(BUILD_OUT_DIR)/sound.o		: ${COMMON_FILE} ${SRC_DIR}sound.c
+$(BUILD_OUT_DIR)/input.o		: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}homehook.h ${SRC_DIR}input.c
+$(BUILD_OUT_DIR)/gui.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}homehook.h ${SRC_DIR}gui.c
+$(BUILD_OUT_DIR)/zip.o			: ${COMMON_FILE} ${SRC_DIR}zip.c
+$(BUILD_OUT_DIR)/cheats.o		: ${COMMON_FILE} ${SRC_DIR}cheats.c
+$(BUILD_OUT_DIR)/mips_stub.o	: ${SRC_DIR}mips_stub.S
+$(BUILD_OUT_DIR)/fbm_print.o	: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}fbm_print.c
+$(BUILD_OUT_DIR)/bios.o			: ${COMMON_FILE} ${SRC_DIR}bios.c ${SRC_DIR}bios.h
+$(BUILD_OUT_DIR)/draw.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}draw.c ${SRC_DIR}draw.h
+$(BUILD_OUT_DIR)/pspDveManager.o : ${SRC_DIR}pspDveManager.S
+$(BUILD_OUT_DIR)/video_setting.o	: ${COMMON_FILE} ${SRC_DIR}video_setting.c
+$(BUILD_OUT_DIR)/unicode.o		: ${COMMON_FILE} ${SRC_DIR}unicode.c
 
 ifeq ($(USE_ADHOC), 1)
-adhoc.o					: ${COMMON_FILE} ${SRC_DIR}adhoc.c ${SRC_DIR}adhoc.h
+$(BUILD_OUT_DIR)/adhoc.o		: ${COMMON_FILE} ${SRC_DIR}adhoc.c ${SRC_DIR}adhoc.h
 endif
+
+$(BUILD_OUT_DIR):
+	mkdir -p $@
+
+$(OBJS) $(TARGET).elf $(PSP_EBOOT) $(PSP_EBOOT_SFO): | $(BUILD_OUT_DIR)
 
 $(GENERATED_DIR)/homehook.S:
 	$(MAKE) -C ../prx/homehookprx GENERATED_DIR=$(abspath $(GENERATED_DIR)) PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
-homehook.o: $(GENERATED_DIR)/homehook.S
+$(BUILD_OUT_DIR)/homehook.o: $(GENERATED_DIR)/homehook.S | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
-%.o: ../src/%.c
+$(BUILD_OUT_DIR)/%.o: ../src/%.c | $(BUILD_OUT_DIR)
 	@echo Compiling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
-%.o: ../src/%.S
+$(BUILD_OUT_DIR)/%.o: ../src/%.S | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
-%.o: $(GENERATED_DIR)/%.S
+$(BUILD_OUT_DIR)/%.o: $(GENERATED_DIR)/%.S | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
-%.o: ../src/%.s
+$(BUILD_OUT_DIR)/%.o: ../src/%.s | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(AS) $(ASDEFS) $(ASFLAGS) -c $< -o$@
 
@@ -162,8 +174,6 @@ homehook.o: $(GENERATED_DIR)/homehook.S
 	@$(AR) -r $@ $^
 
 all:
-	rm -f ./PARAM.SFO
-	rm -f ./gui.o
 	mkdir -p $(DIST_DIR)
 	cp $(PRX_OUT_DIR)/*.prx $(DIST_DIR)/
-	cp ./*.PBP $(DIST_DIR)/
+	cp $(PSP_EBOOT) $(DIST_DIR)/
