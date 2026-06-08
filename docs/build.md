@@ -54,8 +54,8 @@ Use `make -n` for command inspection when you do not want those side effects.
 Generated PRX stubs are staged under `build/generated/`, PRX binaries under
 `build/prx/`, and main EBOOT intermediates under `build/gpsp/`. The local
 package output is copied to `obj/`. These directories are ignored by Git.
-Historical generated files that already exist in `src/` and `gpsp/` are kept as
-provenance payload until they can be removed in a separate cleanup pass.
+Generated PRX stubs and local PRX binaries are not tracked in `src/` or `gpsp/`;
+run the top-level build to recreate them.
 
 ## Verified State
 

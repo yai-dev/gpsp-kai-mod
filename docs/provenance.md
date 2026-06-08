@@ -19,9 +19,8 @@ with source distributions.
 ## Historical Payload
 
 The tree contains source code, runtime assets, bundled documentation, font tools,
-and some prebuilt PSP artifacts. For the first modernization pass, do not delete
-historical files just because they look generated. In particular, `gpsp/*.prx`
-is treated as historical payload until the PRX build is verified reproducibly.
+and historical PSP release material. Generated PRX stubs and local PRX binaries
+are produced by the Docker build and are not tracked as source.
 
 Local metadata such as `.svn/`, Eclipse project files, and editor directories is
 not part of the modern repository baseline.

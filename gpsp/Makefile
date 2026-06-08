@@ -93,6 +93,13 @@ endif
 include ${PSPSDK}/lib/build.mak
 
 SRC_DIR = ../src/
+HOMEHOOK_STUB = $(GENERATED_DIR)/homehook.S
+HOMEHOOK_HEADER = $(GENERATED_DIR)/homehook.h
+PRX_FILES = $(PRX_OUT_DIR)/SystemButtons.prx \
+            $(PRX_OUT_DIR)/dvemgr.prx \
+            $(PRX_OUT_DIR)/homehook.prx
+
+EXTRA_CLEAN += $(PRX_FILES) $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER)
 
 CFLAGS += -I$(GENERATED_DIR)
 
@@ -103,11 +110,13 @@ COMMON_FILE       = ${SRC_DIR}common.h \
                                  ${SRC_DIR}gu.h \
                                  ${SRC_DIR}input.h \
                                  ${SRC_DIR}sound.h \
-                                 ${SRC_DIR}main.h \
-                                 ${SRC_DIR}gui.h \
-                                 ${SRC_DIR}zip.h \
-                                 ${SRC_DIR}cheats.h \
-                                 ${SRC_DIR}unicode.h
+	                                 ${SRC_DIR}main.h \
+	                                 ${SRC_DIR}gui.h \
+	                                 ${SRC_DIR}zip.h \
+	                                 ${SRC_DIR}cheats.h \
+	                                 ${SRC_DIR}unicode.h \
+	                                 ${SRC_DIR}dvemgr.h \
+	                                 $(HOMEHOOK_HEADER)
 
 ifeq ($(USE_ADHOC), 1)
 COMMON_FILE       += ${SRC_DIR}adhoc.h
@@ -125,8 +134,8 @@ $(BUILD_OUT_DIR)/video.o		: ${COMMON_FILE} ${SRC_DIR}video.c
 $(BUILD_OUT_DIR)/gu.o			: ${COMMON_FILE} ${SRC_DIR}dvemgr.h ${SRC_DIR}gu.c
 $(BUILD_OUT_DIR)/memory.o		: ${COMMON_FILE} ${SRC_DIR}memory.c
 $(BUILD_OUT_DIR)/sound.o		: ${COMMON_FILE} ${SRC_DIR}sound.c
-$(BUILD_OUT_DIR)/input.o		: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}homehook.h ${SRC_DIR}input.c
-$(BUILD_OUT_DIR)/gui.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}homehook.h ${SRC_DIR}gui.c
+$(BUILD_OUT_DIR)/input.o		: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}input.c
+$(BUILD_OUT_DIR)/gui.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}gui.c
 $(BUILD_OUT_DIR)/zip.o			: ${COMMON_FILE} ${SRC_DIR}zip.c
 $(BUILD_OUT_DIR)/cheats.o		: ${COMMON_FILE} ${SRC_DIR}cheats.c
 $(BUILD_OUT_DIR)/mips_stub.o	: ${SRC_DIR}mips_stub.S
@@ -146,10 +155,16 @@ $(BUILD_OUT_DIR):
 
 $(OBJS) $(TARGET).elf $(PSP_EBOOT) $(PSP_EBOOT_SFO): | $(BUILD_OUT_DIR)
 
-$(GENERATED_DIR)/homehook.S:
+$(PRX_OUT_DIR)/SystemButtons.prx:
+	$(MAKE) -C ../prx/systembuttons_prx GENERATED_DIR=$(abspath $(GENERATED_DIR)) PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+
+$(PRX_OUT_DIR)/dvemgr.prx:
+	$(MAKE) -C ../prx/dvemgr PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+
+$(PRX_OUT_DIR)/homehook.prx $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER):
 	$(MAKE) -C ../prx/homehookprx GENERATED_DIR=$(abspath $(GENERATED_DIR)) PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
-$(BUILD_OUT_DIR)/homehook.o: $(GENERATED_DIR)/homehook.S | $(BUILD_OUT_DIR)
+$(BUILD_OUT_DIR)/homehook.o: $(HOMEHOOK_STUB) | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
@@ -173,7 +188,7 @@ $(BUILD_OUT_DIR)/%.o: ../src/%.s | $(BUILD_OUT_DIR)
 	@echo Archiving $@...
 	@$(AR) -r $@ $^
 
-all:
+all: $(PRX_FILES)
 	mkdir -p $(DIST_DIR)
-	cp $(PRX_OUT_DIR)/*.prx $(DIST_DIR)/
+	cp $(PRX_FILES) $(DIST_DIR)/
 	cp $(PSP_EBOOT) $(DIST_DIR)/
