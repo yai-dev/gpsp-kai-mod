@@ -320,7 +320,7 @@ int main(int argc, char *argv[])
     runtime_log_enable(main_path, g_gpsp_config.debug_flag);
     runtime_log_printf("startup version=%s main_path=%s config_result=%d",
      PROJECT_VERSION, main_path, config_result);
-    runtime_log_printf("config language=%u emulate_core=%u log=%u fake_fat=%u boot_mode=%u",
+    runtime_log_printf("config language=%u emulate_core=%u log=%u force_psp1000=%u boot_mode=%u",
      g_gpsp_config.language, g_gpsp_config.emulate_core, g_gpsp_config.debug_flag,
      g_gpsp_config.fake_fat, g_gpsp_config.boot_mode);
   }

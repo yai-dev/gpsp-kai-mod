@@ -1243,12 +1243,14 @@ void init_gpsp_config()
 #endif
 }
 
-static void normalize_language_config(void)
+static void normalize_gpsp_config(void)
 {
   if(g_gpsp_config.language == 11)
     g_gpsp_config.language = 1;
   else if(g_gpsp_config.language > 1)
     g_gpsp_config.language = 0;
+
+  g_gpsp_config.fake_fat = NO;
 }
 
 /*--------------------------------------------------------
@@ -1321,7 +1323,7 @@ s32 load_config_file()
     {
       case 0x10000: /* 1.0 */
         FILE_READ_VARIABLE(gpsp_config_file, g_gpsp_config);
-        normalize_language_config();
+        normalize_gpsp_config();
         break;
     }
     FILE_CLOSE(gpsp_config_file);
@@ -1385,8 +1387,10 @@ u32 menu(u16 *original_screen)
   auto void submenu_main();
   auto void run_menu_init(MENU_TYPE *target_menu);
   auto void run_menu_action(MENU_OPTION_TYPE *target_option);
+  auto void menu_notice(char *text);
   auto void reload_cheats_page();
   auto void home_mode();
+  auto void language_mode();
   auto void runtime_log_mode();
   auto void raw_fat_diagnostic_mode();
   auto void set_gamepad();
@@ -1789,9 +1793,8 @@ u32 menu(u16 *original_screen)
     STRING_SELECTION_OPTION(NULL, msg[MSG_CHEAT_MENU_3], update_backup_options, &g_game_config.update_backup_flag, 2, msg[MSG_CHEAT_MENU_HELP_3], 1),
     STRING_SELECTION_OPTION(home_mode, msg[MSG_CHEAT_MENU_6], yes_no_options, &g_gpsp_config.enable_home, 2, msg[MSG_CHEAT_MENU_HELP_6], 2),
 
-    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_2], language_options, &g_gpsp_config.language, 2, msg[MSG_MISC_MENU_HELP_2], 4), /* TODO */
+    STRING_SELECTION_OPTION(language_mode, msg[MSG_MISC_MENU_2], language_options, &g_gpsp_config.language, 2, msg[MSG_MISC_MENU_HELP_2], 4),
 
-    STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_3], yes_no_options, &g_gpsp_config.fake_fat, 2, msg[MSG_MISC_MENU_HELP_3], 6), /* TODO */
     STRING_SELECTION_OPTION(NULL, msg[MSG_MISC_MENU_4], boot_mode_options, &g_gpsp_config.boot_mode, 2, msg[MSG_MISC_MENU_HELP_4], 7), /* TODO */
 
 #ifdef USE_C_CORE
@@ -2049,9 +2052,35 @@ u32 menu(u16 *original_screen)
     }
   }
 
+  void menu_notice(char *text)
+  {
+    gui_action_type notice_action = CURSOR_NONE;
+
+    clear_screen(COLOR_BG);
+    PRINT_STRING_BG(text, COLOR_HELP_TEXT, COLOR_BG, 30, 120);
+    flip_screen();
+
+    button_up_wait();
+    while(notice_action == CURSOR_NONE)
+    {
+      notice_action = get_gui_input();
+      sceKernelDelayThread(15000);
+    }
+    button_up_wait();
+    clear_screen(COLOR_BG);
+  }
+
   void home_mode()
   {
     sceImposeSetHomePopup(g_gpsp_config.enable_home);
+  }
+
+  void language_mode()
+  {
+    save_config_file();
+    runtime_log_printf("language changed language=%u restart required",
+     g_gpsp_config.language);
+    menu_notice(msg[MSG_MISC_MENU_HELP_2]);
   }
 
   void runtime_log_mode()

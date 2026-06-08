@@ -22,6 +22,12 @@
 
 #define SAVESTATE_SIZE 506951
 #define SAVESTATE_SIZE_OLD 506947
+#define GAMEPAK_BUFFER_MAX_SIZE (32 * 1024 * 1024)
+#define GAMEPAK_BUFFER_MIN_SIZE (16 * 1024 * 1024)
+#define GAMEPAK_BUFFER_STEP_SIZE (1 * 1024 * 1024)
+#ifdef USE_EXT_MEM
+#define GAMEPAK_RESUME_BUFFER_SIZE (4 * 1024 * 1024)
+#endif
 
 const char g_state_str[4] = "SVS";
 const u32 g_state_ver = 0x00010000;
@@ -72,6 +78,8 @@ char *skip_spaces(char *line_ptr);
 s32 load_gamepak_raw(char *name);
 u32 evict_gamepak_page();
 void init_memory_gamepak();
+
+static void gamepak_buffer_alloc_error(char *label, u32 size);
 
 // SIO
 u32 get_sio_mode(u16 io1, u16 io2);
@@ -241,6 +249,14 @@ static void append_safe_identifier_char(char *buffer, u32 buffer_size, u32 *offs
     if((*offset > 0) && (buffer[*offset - 1] != '_'))
       buffer[(*offset)++] = '_';
   }
+}
+
+static void gamepak_buffer_alloc_error(char *label, u32 size)
+{
+  runtime_log_printf("gamepak buffer allocation failed label=%s size=%u",
+   label, size);
+  error_msg("Memory allocation failed.");
+  quit(1);
 }
 
 static void append_safe_identifier(char *buffer, u32 buffer_size, u32 *offset,
@@ -3583,43 +3599,56 @@ void init_memory_gamepak()
   }
 }
 
-// TODO
 void init_gamepak_buffer()
   {
+    u32 map_size;
+
     gamepak_rom = NULL;
+    gamepak_memory_map = NULL;
     strcpy(gamepak_title, "gpSP");
 
 #ifdef USE_EXT_MEM
     if(psp_model == PSP_2000)
       {
-        gamepak_ram_buffer_size = 32 * 1024 * 1024;
+        gamepak_ram_buffer_size = GAMEPAK_BUFFER_MAX_SIZE;
         gamepak_rom = (u8 *)PSP2K_MEM_TOP;
-        gamepak_rom_resume = malloc(4 * 1024 * 1024);
+        gamepak_rom_resume = malloc(GAMEPAK_RESUME_BUFFER_SIZE);
+
+        if(gamepak_rom_resume == NULL)
+          gamepak_buffer_alloc_error("gamepak_rom_resume",
+           GAMEPAK_RESUME_BUFFER_SIZE);
       }
     else
 #endif
       {
-        // Try to initialize 32MB
-        gamepak_ram_buffer_size = 32 * 1024 * 1024;
-        gamepak_rom = malloc(gamepak_ram_buffer_size);
+        gamepak_ram_buffer_size = GAMEPAK_BUFFER_MAX_SIZE;
 
-        if(gamepak_rom == NULL)
+        while(gamepak_ram_buffer_size >= GAMEPAK_BUFFER_MIN_SIZE)
           {
-            // Try 14MB, for PSP, then lower in 1MB increments
-            gamepak_ram_buffer_size = 31 * 1024 * 1024;
             gamepak_rom = malloc(gamepak_ram_buffer_size);
 
-            while(gamepak_rom == NULL)
-              {
-                gamepak_ram_buffer_size -= (1 * 1024 * 1024);
-                gamepak_rom = malloc(gamepak_ram_buffer_size);
-              }
+            if(gamepak_rom != NULL)
+              break;
+
+            runtime_log_printf("gamepak buffer allocation retry size=%u",
+             gamepak_ram_buffer_size);
+            gamepak_ram_buffer_size -= GAMEPAK_BUFFER_STEP_SIZE;
           }
+
+        if(gamepak_rom == NULL)
+          gamepak_buffer_alloc_error("gamepak_rom", GAMEPAK_BUFFER_MIN_SIZE);
       }
-    // Here's assuming we'll have enough memory left over for this,
-    // and that the above succeeded (if not we're in trouble all around)
+
     gamepak_ram_pages = gamepak_ram_buffer_size / (32 * 1024);
-    gamepak_memory_map = malloc(sizeof(gamepak_swap_entry_type) * gamepak_ram_pages);
+    map_size = sizeof(gamepak_swap_entry_type) * gamepak_ram_pages;
+    gamepak_memory_map = malloc(map_size);
+
+    if(gamepak_memory_map == NULL)
+      gamepak_buffer_alloc_error("gamepak_memory_map", map_size);
+
+    memset(gamepak_memory_map, 0, map_size);
+    runtime_log_printf("gamepak buffer ready size=%u pages=%u map_size=%u",
+     gamepak_ram_buffer_size, gamepak_ram_pages, map_size);
   }
 
 void init_memory()
