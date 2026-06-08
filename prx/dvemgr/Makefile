@@ -1,6 +1,9 @@
 TARGET = dvemgr
 OBJS = main.o exports.o
 
+PROJECT_ROOT = ../..
+PRX_OUT_DIR ?= $(PROJECT_ROOT)/build/prx
+
 INCDIR = ../include
 CFLAGS = -O2 -Os -G0 -Wall -fshort-wchar -fno-pic -mno-check-zero-division 
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
@@ -22,5 +25,10 @@ PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build_prx.mak
 
 all:
-	@cp $(TARGET).prx ../../gpsp
+	@mkdir -p $(PRX_OUT_DIR)
+	@cp $(TARGET).prx $(PRX_OUT_DIR)/
+	@rm -f $(TARGET).prx
+	@rm -f $(TARGET).elf
+	@rm -f exports.c
+	@rm -f *.o
 

@@ -51,6 +51,12 @@ same increment with POSIX shell logic so the Docker image does not need Perl.
 A full build also creates and copies PSP build artifacts.
 Use `make -n` for command inspection when you do not want those side effects.
 
+Generated PRX stubs are staged under `build/generated/`, PRX binaries under
+`build/prx/`, and the local package output under `obj/`. These directories are
+ignored by Git. Historical generated files that already exist in `src/` and
+`gpsp/` are kept as provenance payload until they can be removed in a separate
+cleanup pass.
+
 ## Verified State
 
 The top-level Docker build has been verified with `pspdev/pspdev:latest`,

@@ -1,6 +1,10 @@
 TARGET = homehook
 OBJS = main.o sceCtrl_driver.o
 
+PROJECT_ROOT = ../..
+GENERATED_DIR ?= $(PROJECT_ROOT)/build/generated
+PRX_OUT_DIR ?= $(PROJECT_ROOT)/build/prx
+
 INCDIR =
 CFLAGS = -O2 -G0 -Wall
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
@@ -23,9 +27,10 @@ include $(PSPSDK)/lib/build.mak
 
 all:
 	psp-build-exports -s $(PRX_EXPORTS)
-	@cp $(TARGET).prx ../../gpsp
-	@cp $(TARGET).S ../../src
-#	@cp $(TARGET).h ../../src
+	@mkdir -p $(GENERATED_DIR) $(PRX_OUT_DIR)
+	@cp $(TARGET).prx $(PRX_OUT_DIR)/
+	@cp $(TARGET).S $(GENERATED_DIR)/
+	@cp $(TARGET).h $(GENERATED_DIR)/
 	@rm -f $(TARGET).prx
 	@rm -f $(TARGET).S
 	@rm -f *.o

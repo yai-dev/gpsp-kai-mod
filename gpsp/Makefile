@@ -83,6 +83,11 @@ endif
 include ${PSPSDK}/lib/build.mak
 
 SRC_DIR = ../src/
+GENERATED_DIR ?= ../build/generated
+PRX_OUT_DIR ?= ../build/prx
+DIST_DIR ?= ../obj
+
+CFLAGS += -I$(GENERATED_DIR)
 
 COMMON_FILE       = ${SRC_DIR}common.h \
                                  ${SRC_DIR}cpu.h \
@@ -122,7 +127,6 @@ fbm_print.o		: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}fbm_print.c
 bios.o			: ${COMMON_FILE} ${SRC_DIR}bios.c ${SRC_DIR}bios.h
 draw.o			: ${COMMON_FILE} ${UI_COMMON_FILE} ${SRC_DIR}draw.c ${SRC_DIR}draw.h
 pspDveManager.o : ${SRC_DIR}pspDveManager.S
-homehook.o		: ${SRC_DIR}homehook.S
 video_setting.o	: ${COMMON_FILE} ${SRC_DIR}video_setting.c
 unicode.o		: ${COMMON_FILE} ${SRC_DIR}unicode.c
 
@@ -130,11 +134,22 @@ ifeq ($(USE_ADHOC), 1)
 adhoc.o					: ${COMMON_FILE} ${SRC_DIR}adhoc.c ${SRC_DIR}adhoc.h
 endif
 
+$(GENERATED_DIR)/homehook.S:
+	$(MAKE) -C ../prx/homehookprx GENERATED_DIR=$(abspath $(GENERATED_DIR)) PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+
+homehook.o: $(GENERATED_DIR)/homehook.S
+	@echo Assembling $<...
+	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
+
 %.o: ../src/%.c
 	@echo Compiling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
 %.o: ../src/%.S
+	@echo Assembling $<...
+	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
+
+%.o: $(GENERATED_DIR)/%.S
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 
@@ -147,7 +162,8 @@ endif
 	@$(AR) -r $@ $^
 
 all:
-	rm ./PARAM.SFO
-	rm ./gui.o
-	cp ./*.prx ../obj
-	cp ./*.PBP ../obj
+	rm -f ./PARAM.SFO
+	rm -f ./gui.o
+	mkdir -p $(DIST_DIR)
+	cp $(PRX_OUT_DIR)/*.prx $(DIST_DIR)/
+	cp ./*.PBP $(DIST_DIR)/
