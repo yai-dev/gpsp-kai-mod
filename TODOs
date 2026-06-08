@@ -51,14 +51,6 @@ Each item includes the local reason inferred from nearby code.
       Reason: the analog menu exposes a tilt sensor toggle, but there is no
       visible setup or hardware capability check near the option.
 
-- [ ] `src/memory.c:2761` - `MSG_LOAD_ROM` progress text usage.
-      Reason: normal ROM loading uses a generic five-step progress sequence;
-      the exact step count and text may no longer match raw FAT and ZIP paths.
-
-- [ ] `src/memory.c:2803` - `MSG_LOAD_ROM_OK` progress text usage.
-      Reason: the success message is shown after ROM, backup, game config, and
-      cheat loading; the text may be too narrow for the full operation.
-
 - [ ] `src/sound.c:35` - Sound parameters need tuning.
       Reason: `SAMPLE_COUNT` is fixed at `PSP_AUDIO_SAMPLE_ALIGN(256)`, while
       the comment says the configured sound buffer setting is ignored.

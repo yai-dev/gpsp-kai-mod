@@ -2758,11 +2758,11 @@ s32 load_gamepak(char *name)
   }
   else
   {
-    init_progress(5, msg[MSG_LOAD_ROM]);  // TODO
+    init_progress(5, msg[MSG_LOAD_ROM]);
     file_size = load_gamepak_raw(name);
   }
   runtime_log_printf("load_gamepak file_size=%d name=%s", file_size, name);
-  update_progress();
+  update_progress_text(msg[MSG_LOAD_ROM_PREPARE]);
 
   if(file_size != -1)
   {
@@ -2789,18 +2789,18 @@ s32 load_gamepak(char *name)
     change_ext(gamepak_base_filename, backup_filename, ".sav");
     runtime_log_printf("load_gamepak backup filename=%s", backup_filename);
     load_backup(backup_filename);
-    update_progress();
+    update_progress_text(msg[MSG_LOAD_ROM_SAVE]);
 
     load_game_config(gamepak_title, gamepak_code, gamepak_maker);
-    update_progress();
+    update_progress_text(msg[MSG_LOAD_ROM_CONFIG]);
     load_game_config_file();
-    update_progress();
+    update_progress_text(msg[MSG_LOAD_ROM_CHEATS]);
 
     change_ext(gamepak_base_filename, cheats_filename, ".cht");
     add_cheats(cheats_filename);
     update_progress();
 
-    show_progress(msg[MSG_LOAD_ROM_OK]);  // TODO
+    show_progress(msg[MSG_LOAD_ROM_OK]);
 
     runtime_log_printf("load_gamepak success name=%s", name);
     return 0;

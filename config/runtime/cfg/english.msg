@@ -1141,11 +1141,27 @@
 
 # MSG_LOAD_ROM
 #Load ROM.
-!Load ROM.
+!Reading ROM.
 
 # MSG_LOAD_ROM_OK
 #Load ROM OK.
-!Load ROM OK.
+!ROM ready.
+
+# MSG_LOAD_ROM_PREPARE
+#Prepare ROM.
+!Preparing ROM.
+
+# MSG_LOAD_ROM_SAVE
+#Load save data.
+!Loading save data.
+
+# MSG_LOAD_ROM_CONFIG
+#Load game config.
+!Loading game config.
+
+# MSG_LOAD_ROM_CHEATS
+#Load cheats.
+!Loading cheats.
 
 # MSG_CHEAT_MENU_5
 #Cheat page: %d

@@ -1138,11 +1138,27 @@
 
 # MSG_LOAD_ROM
 #Load ROM.
-!载入 ROM。
+!读取 ROM。
 
 # MSG_LOAD_ROM_OK
 #Load ROM OK.
-!ROM 载入完成。
+!ROM 准备完成。
+
+# MSG_LOAD_ROM_PREPARE
+#Prepare ROM.
+!准备 ROM。
+
+# MSG_LOAD_ROM_SAVE
+#Load save data.
+!读取存档。
+
+# MSG_LOAD_ROM_CONFIG
+#Load game config.
+!读取游戏配置。
+
+# MSG_LOAD_ROM_CHEATS
+#Load cheats.
+!读取金手指。
 
 # MSG_CHEAT_MENU_5
 #Cheat page: %d
