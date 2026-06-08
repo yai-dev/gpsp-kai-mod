@@ -1,29 +1,42 @@
 # Project history
 
-This repository is based on UO gpSP kai, a PSP fork of gameplaySP. The imported
-tree matches the historical release label:
+`gpsp-kai-mod` descends from gameplaySP, a Game Boy Advance emulator originally
+written for handheld and embedded targets. UO gpSP kai is a PSP-focused fork of
+that emulator.
+
+The imported source tree matches the historical UO gpSP kai release label:
 
 ```text
 UnOfficial gpSP kai 3.4 test 4 build 225
 ```
 
-The repository keeps the original source lineage in Git history. Old release
-notes and installer documents were removed from the active tree because they
-were not used by the build, were mostly Japanese text, and described PSP-era
-distribution paths that no longer match this project.
+## Lineage
+
+```text
+gameplaySP
+UO gpSP
+UO gpSP kai
+gpsp-kai-mod
+```
+
+The code still follows the PSP version's runtime model: `EBOOT.PBP` starts the
+emulator, PRX modules provide PSP-side support code, and text configuration
+files tune video, directories, and per-game behavior.
+
+The project release version is separate from the historical gpSP kai label.
+Project releases start at `v0.0.1`.
+
+## License
 
 The source is distributed under the GNU GPL. Keep the root `LICENSE` file with
 source distributions.
 
-## Modernization policy
+Some bundled runtime assets and helper code came from the historical PSP tree.
+See [Third-party notes](third-party.md) for the notices kept with this
+repository.
 
-The project is being cleaned up in stages:
+## Historical material
 
-1. Keep a repeatable Docker build.
-2. Keep generated files out of source directories.
-3. Keep project documentation in English.
-4. Convert comments and configuration text to UTF-8 English.
-5. Change emulator behavior only in focused commits.
-
-The old code has known compiler warnings. They are tracked as cleanup work, not
-as proof that the current build is broken.
+Old release notes, installer instructions, and non-build documentation remain
+available through Git history. The active documentation in `docs/` describes the
+current repository layout and build process.

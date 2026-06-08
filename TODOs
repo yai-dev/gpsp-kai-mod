@@ -1,0 +1,96 @@
+# TODOs
+
+This file only lists TODO comments currently present in source and header files.
+Each item includes the local reason inferred from nearby code.
+
+- [ ] `include/cheats.h:41` - `cheat_codes[256]`.
+      Reason: each cheat stores code words in a fixed-size array, but the limit
+      is undocumented and not tied to parser validation.
+
+- [ ] `include/main.h:78` - Timer counter handling needs review.
+      Reason: timer reload behavior differs between hardware semantics and the
+      emulator's shifted internal representation.
+
+- [ ] `include/main.h:85` - Split 32-bit access from 8/16-bit access.
+      Reason: the timer macro applies reload handling broadly, while comments
+      indicate 32-bit access should update the timer immediately and smaller
+      accesses may not need the same behavior.
+
+- [ ] `include/main.h:97` - Needs tuning.
+      Reason: direct sound buffer adjustment currently only moves channel buffer
+      indexes to `gbc_sound_buffer_index`; the timing and drift behavior need
+      verification.
+
+- [ ] `src/input.c:415` - `TODO:GEN-B`.
+      Reason: the HOME button initialization path appears generated or ported
+      from older code and lacks an explanation of what `GEN-B` means.
+
+- [ ] `src/main.c:208` - Disabled `quit_flag = 1` path.
+      Reason: the exit callback currently calls `quit(0)` directly; the
+      commented alternative suggests a deferred shutdown path was considered
+      but not completed.
+
+- [ ] `src/main.c:249` - `scePowerRegisterCallback(-1, id)`.
+      Reason: the power callback is registered with slot `-1`; the intended
+      callback slot and failure handling are not documented.
+
+- [ ] `src/main.c:668` - Needs tuning.
+      Reason: synchronization is skipped every other frame for interlaced video
+      output, which is timing-sensitive and should be verified on PSP output
+      modes.
+
+- [ ] `src/gui.c:1792` - Language menu option.
+      Reason: changing the language only updates configuration; the UI requires
+      restart or reload behavior to apply the new message/font files.
+
+- [ ] `src/gui.c:1794` - `fake_fat` menu option.
+      Reason: the option name suggests FAT behavior, but current code uses it
+      for PSP model / memory-path behavior.
+
+- [ ] `src/gui.c:1795` - Boot mode menu option.
+      Reason: `GAME CART` and `GBA BIOS` are exposed as user choices, but the
+      supported runtime behavior is not documented in the menu code.
+
+- [ ] `src/gui.c:1805` - Disabled brightness option.
+      Reason: brightness is still present as a menu option under `#if 0`, so it
+      is either unfinished or intentionally removed without a decision recorded.
+
+- [ ] `src/gui.c:1870` - Tilt sensor / `allocate_sensor` option.
+      Reason: the analog menu exposes a tilt sensor toggle, but there is no
+      visible setup or hardware capability check near the option.
+
+- [ ] `src/memory.c:2745` - `MSG_LOAD_ROM` progress text usage.
+      Reason: normal ROM loading uses a generic five-step progress sequence;
+      the exact step count and text may no longer match raw FAT and ZIP paths.
+
+- [ ] `src/memory.c:2787` - `MSG_LOAD_ROM_OK` progress text usage.
+      Reason: the success message is shown after ROM, backup, game config, and
+      cheat loading; the text may be too narrow for the full operation.
+
+- [ ] `src/memory.c:3586` - `init_gamepak_buffer`.
+      Reason: ROM buffer allocation tries several memory sizes and assumes
+      later allocations succeed; failure handling and PSP model behavior need
+      review.
+
+- [ ] `src/sound.c:35` - Sound parameters need tuning.
+      Reason: `SAMPLE_COUNT` is fixed at `PSP_AUDIO_SAMPLE_ALIGN(256)`, while
+      the comment says the configured sound buffer setting is ignored.
+
+- [ ] `src/sound.c:657` - Move sound thread initialization to startup setup.
+      Reason: `sound_read_offset`, the local double buffer, and `left_buffer`
+      are initialized inside the audio thread function instead of a central
+      sound startup routine.
+
+- [ ] `src/sound.c:670` - Compare loop against two `memcpy` calls.
+      Reason: the output path copies and clamps samples in a manual loop; the
+      comment questions whether a different copy strategy would be faster.
+
+- [ ] `src/sound.c:735` - Tune audio buffer wait loop.
+      Reason: `synchronize_sound()` busy-waits with a delay derived from
+      `SAMPLE_COUNT`, but the threshold uses `audio_buffer_size`, so latency and
+      underrun behavior need measurement.
+
+- [ ] `src/video.c:1900` - `pixel_combine = 0x00000300`.
+      Reason: OBJ partial-alpha rendering uses a hard-coded combine value before
+      rendering alpha sprites; the correct value should be verified against GBA
+      blending behavior.

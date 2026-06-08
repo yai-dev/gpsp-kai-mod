@@ -36,7 +36,7 @@ The top-level `Makefile` owns the normal workflow.
 
 ```text
 make prx             Build the three PRX modules
-make eboot           Build PRX modules, bump VERSION, and build EBOOT.PBP
+make eboot           Build PRX modules and EBOOT.PBP
 make package-assets  Copy runtime configuration and fonts into dist/
 make package         Build everything needed for dist/
 make clean           Remove build/ and dist/
@@ -58,11 +58,52 @@ dist/                Files copied to the PSP game directory
 
 `build/` and `dist/` are ignored by Git.
 
-## Build count
+## Version
 
-A full `make` increments `BUILD_COUNT` in `VERSION` before building
-`EBOOT.PBP`. Restore `VERSION` before committing if the build was only a local
-verification run.
+`VERSION` stores the project release version. Release archive names use that
+value. Local builds do not modify `VERSION`.
+
+Release tags must match the version exactly:
+
+```text
+PROJECT_VERSION = 0.0.1
+tag: v0.0.1
+```
+
+## Build variants
+
+GitHub release builds produce these variants:
+
+```text
+default     Default PSP build
+adhoc       Enables WLAN and ad hoc support
+c-core      Uses the C implementation of the ARM CPU core
+no-extmem   Disables the extra memory path
+debug       Enables debug code
+```
+
+Build a local variant by passing Make variables through the Docker wrapper:
+
+```sh
+./scripts/build-docker.sh make USE_ADHOC=1
+./scripts/build-docker.sh make USE_C_CORE=1
+./scripts/build-docker.sh make PSP_LARGE_MEMORY=1
+./scripts/build-docker.sh make USE_DEBUG=1
+```
+
+Create a local tar.gz package after a successful build:
+
+```sh
+./scripts/package-psp-release.sh default
+```
+
+The package is written under `archives/`.
+
+Each archive contains the PSP install path:
+
+```text
+PSP/GAME/gpsp-kai-mod/
+```
 
 ## Current warnings
 
@@ -79,13 +120,19 @@ The generated `dist/` directory contains:
 
 ```text
 EBOOT.PBP
-SystemButtons.prx
+systembutton.prx
 dvemgr.prx
 homehook.prx
 cfg/
 font/
+GBA/BIOS/
+GBA/CHT/
+GBA/CFG/
+GBA/ROM/
+GBA/SAV/
+GBA/SS/
 game_config.txt
 ```
 
-The emulator also expects `gba_bios.bin` beside `EBOOT.PBP` at runtime. Do not
-commit that file.
+The emulator expects `gba_bios.bin` in `GBA/BIOS/` at runtime. Do not commit
+that file.

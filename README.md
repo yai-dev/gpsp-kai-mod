@@ -1,13 +1,58 @@
 # gpsp-kai-mod
 
-`gpsp-kai-mod` is a maintenance branch of UO gpSP kai for the PSP.
+`gpsp-kai-mod` is a PSP build of UO gpSP kai, a Game Boy Advance emulator based
+on gameplaySP.
 
-The goal is modest: keep the old emulator buildable, make the repository easier
-to work in, and avoid behavior changes until they are deliberate. The current
-tree comes from the historical release identified as:
+The emulator runs GBA software on PSP hardware and uses the original gpSP kai
+runtime layout: an `EBOOT.PBP`, a small set of PRX modules, runtime
+configuration files, and bitmap font assets.
+
+The current source tree is based on:
 
 ```text
 UnOfficial gpSP kai 3.4 test 4 build 225
+```
+
+The project release version starts at `v0.0.1` and is stored in `VERSION`.
+
+## Runtime package
+
+A successful build creates a PSP package in `dist/`:
+
+```text
+EBOOT.PBP
+systembutton.prx
+dvemgr.prx
+homehook.prx
+cfg/
+font/
+GBA/BIOS/
+GBA/CHT/
+GBA/CFG/
+GBA/ROM/
+GBA/SAV/
+GBA/SS/
+game_config.txt
+```
+
+Copy those files to `ms0:/PSP/GAME/gpsp-kai-mod/`. The emulator also needs a
+legally sourced `gba_bios.bin` in `GBA/BIOS/`. That file is not part of this
+repository.
+
+GitHub release builds publish tar.gz packages named like:
+
+```text
+gpsp-kai-mod-v0.0.1-default.tar.gz
+gpsp-kai-mod-v0.0.1-adhoc.tar.gz
+gpsp-kai-mod-v0.0.1-c-core.tar.gz
+gpsp-kai-mod-v0.0.1-no-extmem.tar.gz
+gpsp-kai-mod-v0.0.1-debug.tar.gz
+```
+
+Each archive expands into a PSP-ready path:
+
+```text
+PSP/GAME/gpsp-kai-mod/
 ```
 
 ## Build
@@ -21,10 +66,6 @@ Use the PSPDEV Docker image through the wrapper script:
 
 The build writes all intermediate files to `build/` and assembles the PSP
 package in `dist/`.
-
-`dist/` contains `EBOOT.PBP`, the PRX modules, `cfg/`, `font/`, and
-`game_config.txt`. At runtime the emulator also needs a legally sourced
-`gba_bios.bin` next to `EBOOT.PBP`. That file is not part of this repository.
 
 ## Repository layout
 

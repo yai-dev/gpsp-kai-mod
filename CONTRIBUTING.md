@@ -13,8 +13,8 @@ Run the Docker build unless the change is documentation only:
 git diff --check
 ```
 
-A full build increments `BUILD_COUNT` in `VERSION`. If the change does not need
-a new build number, restore `VERSION` before committing.
+`VERSION` stores the project release version. Do not change it unless the commit
+is preparing a release.
 
 ## Layout rules
 
@@ -38,3 +38,9 @@ a new build number, restore `VERSION` before committing.
 
 Separate mechanical cleanup from behavior changes. A path move, warning cleanup,
 and emulator fix should usually be three commits.
+
+## Releases
+
+Releases are created from `v*` tags. The tag must match `PROJECT_VERSION` in
+`VERSION`; for example, `PROJECT_VERSION = 0.0.1` must be released as
+`v0.0.1`.
