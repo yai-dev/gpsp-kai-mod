@@ -1,7 +1,7 @@
 TARGET = dvemgr
 OBJS = main.o exports.o
 
-PROJECT_ROOT = ../../../..
+PROJECT_ROOT ?= ../../../..
 PRX_OUT_DIR ?= $(PROJECT_ROOT)/build/prx
 
 INCDIR = ../include

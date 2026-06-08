@@ -18,6 +18,7 @@ PRX_OUT_DIR    ?= $(PROJECT_ROOT)/build/prx
 DIST_DIR       ?= $(PROJECT_ROOT)/dist
 SRC_DIR        ?= $(PROJECT_ROOT)/src
 INCLUDE_DIR    ?= $(PROJECT_ROOT)/include
+PRX_SOURCE_DIR ?= $(CURDIR)/prx
 
 PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/up_gbsp_kai_logo01_trim.png
 #PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/icon1.png
@@ -48,7 +49,7 @@ VERSION_OPT = ${VERSION_RELEASE} ${VERSION_BUILD}
 
 PSP_EBOOT_TITLE = UO gpSP kai ${VERSION_MAJOR}.${VERSION_MINOR} ${VERSION_OPT} Build ${BUILD_COUNT}
 
-VPATH           += ..
+VPATH           += $(SRC_DIR) $(GENERATED_DIR)
 CFLAGS          += -O3 -DPSP_BUILD -G0 -funsigned-char -fcommon
 CFLAGS          += -Wall
 #CFLAGS          += -W -Wno-sign-compare
@@ -159,13 +160,21 @@ $(BUILD_OUT_DIR):
 $(OBJS) $(TARGET).elf $(PSP_EBOOT) $(PSP_EBOOT_SFO): | $(BUILD_OUT_DIR)
 
 $(PRX_OUT_DIR)/SystemButtons.prx:
-	$(MAKE) -C prx/systembuttons_prx GENERATED_DIR=$(abspath $(GENERATED_DIR)) PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+	$(MAKE) -C $(PRX_SOURCE_DIR)/systembuttons_prx \
+		PROJECT_ROOT=$(abspath $(PROJECT_ROOT)) \
+		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
+		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
 $(PRX_OUT_DIR)/dvemgr.prx:
-	$(MAKE) -C prx/dvemgr PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+	$(MAKE) -C $(PRX_SOURCE_DIR)/dvemgr \
+		PROJECT_ROOT=$(abspath $(PROJECT_ROOT)) \
+		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
 $(PRX_OUT_DIR)/homehook.prx $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER):
-	$(MAKE) -C prx/homehookprx GENERATED_DIR=$(abspath $(GENERATED_DIR)) PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
+	$(MAKE) -C $(PRX_SOURCE_DIR)/homehookprx \
+		PROJECT_ROOT=$(abspath $(PROJECT_ROOT)) \
+		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
+		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
 $(BUILD_OUT_DIR)/homehook.o: $(HOMEHOOK_STUB) | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
@@ -191,7 +200,7 @@ $(BUILD_OUT_DIR)/%.o: $(SRC_DIR)/%.s | $(BUILD_OUT_DIR)
 	@echo Archiving $@...
 	@$(AR) -r $@ $^
 
-all: $(PRX_FILES)
+all: $(PSP_EBOOT) $(PRX_FILES)
 	mkdir -p $(DIST_DIR)
 	cp $(PRX_FILES) $(DIST_DIR)/
 	cp $(PSP_EBOOT) $(DIST_DIR)/

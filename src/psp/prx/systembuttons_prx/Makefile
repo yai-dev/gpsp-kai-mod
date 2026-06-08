@@ -1,8 +1,7 @@
 TARGET = SystemButtons
 OBJS = main.o sceCtrl_driver_371.o
-PSP_FW_VERSION = 150
 
-PROJECT_ROOT = ../../../..
+PROJECT_ROOT ?= ../../../..
 GENERATED_DIR ?= $(PROJECT_ROOT)/build/generated
 PRX_OUT_DIR ?= $(PROJECT_ROOT)/build/prx
 
