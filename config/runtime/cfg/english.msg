@@ -13,7 +13,7 @@
 
 # MSG_MENU_BATTERY
 #battery LifePercent: %3d%% LifeTime:%3d min
-!battery LifePercent: %3d%% LifeTime:%3d min
+!Battery: %3d%%  Remaining: %3d min
 
 # MSG_DATE_FMT_0
 # for PSP_SYSTEMPARAM_DATE_FORMAT_YYYYMMDD
@@ -774,7 +774,7 @@
 
 # MSG_MISC_MENU_1
 #Debug mode : %s
-!Debug mode : %s
+!Runtime Log : %s
 
 # MSG_MISC_MENU_2
 #Language : %s
@@ -800,12 +800,12 @@
 # MSG_MISC_MENU_HELP_1
 #Debug mode
 !\n\n\n\n
-!Debug mode
+!Write diagnostics to gpsp-kai-mod.log.
 
 # MSG_MISC_MENU_HELP_2
 #Language
 !\n\n\n\n
-!Language
+!Restart required to apply language changes.
 
 # MSG_MISC_MENU_HELP_3
 #Fake Fat
@@ -1037,14 +1037,14 @@
 #a860e8c0b6d573d191e4ec7db1b1e4f6 or 1c0d67db9e1208b95a1506b1688a0ad6\n\n
 #Other BIOS files might work either partially completely, I\n
 #really don't know.\n\n
-#When you do get it name it gba_bios.bin and put it in the\n
-#same directory as this EBOOT.\n\n
+#When you do get it name it gba_bios.bin and put it in\n
+#GBA/BIOS under this application's directory.\n\n
 #Good luck. Press any button to exit.\n
 !a860e8c0b6d573d191e4ec7db1b1e4f6 or 1c0d67db9e1208b95a1506b1688a0ad6\n\n
 !Other BIOS files might work either partially completely, I\n
 !really don't know.\n\n
-!When you do get it name it gba_bios.bin and put it in the\n
-!same directory as this EBOOT.\n\n
+!When you do get it name it gba_bios.bin and put it in\n
+!GBA/BIOS under this application's directory.\n\n
 !Good luck. Press any button to exit.\n
 
 # MSG_ERR_BIOS_MD5
@@ -1071,9 +1071,45 @@
 #interlace
 !interlace
 
+# MSG_INIT_DIRECTORIES
+#Loading directories
+!Loading directories
+
+# MSG_INIT_FONT_CONFIG
+#Loading font config
+!Loading font config
+
+# MSG_INIT_MESSAGES
+#Loading messages
+!Loading messages
+
+# MSG_INIT_FONT
+#Loading font
+!Loading font
+
+# MSG_INIT_ROM_BUFFER
+#Allocating ROM buffer
+!Allocating ROM buffer
+
+# MSG_INIT_SYSTEM
+#Preparing system
+!Preparing system
+
+# MSG_INIT_BIOS
+#Loading BIOS
+!Loading BIOS
+
+# MSG_INIT_BIOS_CHECK
+#Checking BIOS
+!Checking BIOS
+
 # MSG_INIT_END
 #Initialization end
 !Initialization end
+
+# MSG_SCAN_ROMS
+#Scanning ROMs
+!Scanning ROMs
 
 # MSG_LOAD_STATE
 #Load State.

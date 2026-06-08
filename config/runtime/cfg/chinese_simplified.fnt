@@ -1,7 +1,7 @@
 # font file
 
 # main font
-!./FONT/knj10.fbm
+!./FONT/chinese_simplified.fbm
 
 # sub font
 !./FONT/eureka.fbm
