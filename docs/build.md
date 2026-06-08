@@ -52,8 +52,8 @@ A full build also creates and copies PSP build artifacts.
 Use `make -n` for command inspection when you do not want those side effects.
 
 Generated PRX stubs are staged under `build/generated/`, PRX binaries under
-`build/prx/`, and main EBOOT intermediates under `build/gpsp/`. The local
-package output is copied to `obj/`. These directories are ignored by Git.
+`build/prx/`, and main EBOOT intermediates under `build/gpsp/`. The local PSP
+package output is assembled under `obj/`. These directories are ignored by Git.
 Generated PRX stubs and local PRX binaries are not tracked in `src/` or `gpsp/`;
 run the top-level build to recreate them.
 
@@ -69,5 +69,9 @@ modernization pass.
 
 ## Runtime Files
 
-The emulator requires `gba_bios.bin` at runtime. It is not included in this
-repository and should not be committed.
+The default top-level build copies `EBOOT.PBP`, PRX modules, `cfg/`, `font/`,
+and `game_config.txt` into `obj/`. Copy the contents of `obj/` to the PSP game
+directory.
+
+The emulator also requires `gba_bios.bin` next to `EBOOT.PBP` at runtime. It is
+not included in this repository and should not be committed.

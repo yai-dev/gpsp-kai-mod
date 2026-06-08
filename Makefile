@@ -8,11 +8,13 @@ BUILD_DIR     := build
 GENERATED_DIR := $(BUILD_DIR)/generated
 PRX_OUT_DIR   := $(BUILD_DIR)/prx
 DIST_DIR      := obj
+PACKAGE_ASSET_DIRS := cfg font
+PACKAGE_ASSET_FILES := game_config.txt
 
-.PHONY: all clean main main_clean dvemgr dvemgr_clean homehookprx \
-        homehookprx_clean systembuttons_prx systembuttons_prx_clean
+.PHONY: all clean main main_clean package package_assets dvemgr dvemgr_clean \
+        homehookprx homehookprx_clean systembuttons_prx systembuttons_prx_clean
 
-all: main
+all: package
 
 clean: systembuttons_prx_clean dvemgr_clean homehookprx_clean main_clean
 	rm -rf $(BUILD_DIR) $(DIST_DIR)
@@ -26,6 +28,15 @@ main: systembuttons_prx dvemgr homehookprx
 	count=$$((count + 1)); \
 	printf 'BUILD_COUNT= %s\n' "$$count" > build_count.inc
 	$(MAKE) -C ./gpsp GENERATED_DIR=../$(GENERATED_DIR) PRX_OUT_DIR=../$(PRX_OUT_DIR) DIST_DIR=../$(DIST_DIR)
+
+package: main
+	$(MAKE) package_assets
+
+package_assets:
+	@mkdir -p $(DIST_DIR)
+	rm -rf $(addprefix $(DIST_DIR)/,$(PACKAGE_ASSET_DIRS))
+	cp -R $(PACKAGE_ASSET_DIRS) $(DIST_DIR)/
+	cp $(PACKAGE_ASSET_FILES) $(DIST_DIR)/
 
 homehookprx:
 	$(MAKE) -C ./prx/homehookprx GENERATED_DIR=../../$(GENERATED_DIR) PRX_OUT_DIR=../../$(PRX_OUT_DIR)

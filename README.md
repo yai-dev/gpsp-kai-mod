@@ -25,7 +25,8 @@ uses the PSPDEV toolchain from that container.
 - `gpsp/`: main EBOOT build directory.
 - `build/`: generated files and local build intermediates.
 - `obj/`: final local PSP package output.
-- `cfg/`, `font/`, `image/`: runtime assets.
+- `cfg/`, `font/`: runtime assets copied into `obj/`.
+- `image/`: EBOOT image assets used at build time.
 - `documents/`: historical user and technical documents.
 - `Docs/`: historical third-party documentation bundled with the release.
 - `game_config.txt`: per-game compatibility and performance database.
