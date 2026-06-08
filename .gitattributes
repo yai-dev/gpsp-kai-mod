@@ -1,0 +1,13 @@
+* text=auto
+
+*.png binary
+*.bmp binary
+*.fbm binary
+*.prx binary
+*.prs binary
+*.PBP binary
+*.elf binary
+*.exe binary
+*.zip binary
+*.suo binary
+*.vs binary
