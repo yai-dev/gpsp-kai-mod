@@ -25,25 +25,16 @@ Each item includes the local reason inferred from nearby code.
       Reason: the HOME button initialization path appears generated or ported
       from older code and lacks an explanation of what `GEN-B` means.
 
-- [ ] `src/main.c:208` - Disabled `quit_flag = 1` path.
-      Reason: the exit callback currently calls `quit(0)` directly; the
-      commented alternative suggests a deferred shutdown path was considered
-      but not completed.
-
-- [ ] `src/main.c:249` - `scePowerRegisterCallback(-1, id)`.
-      Reason: the power callback is registered with slot `-1`; the intended
-      callback slot and failure handling are not documented.
-
-- [ ] `src/main.c:668` - Needs tuning.
+- [ ] `src/main.c:689` - Needs tuning.
       Reason: synchronization is skipped every other frame for interlaced video
       output, which is timing-sensitive and should be verified on PSP output
       modes.
 
-- [ ] `src/gui.c:1808` - Disabled brightness option.
+- [ ] `src/gui.c:1826` - Disabled brightness option.
       Reason: brightness is still present as a menu option under `#if 0`, so it
       is either unfinished or intentionally removed without a decision recorded.
 
-- [ ] `src/gui.c:1873` - Tilt sensor / `allocate_sensor` option.
+- [ ] `src/gui.c:1891` - Tilt sensor / `allocate_sensor` option.
       Reason: the analog menu exposes a tilt sensor toggle, but there is no
       visible setup or hardware capability check near the option.
 

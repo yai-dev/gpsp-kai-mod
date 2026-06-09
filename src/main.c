@@ -66,7 +66,7 @@ u32 g_synchronize_flag = 1;
 char main_path[MAX_PATH];
 char rom_path[MAX_PATH];
 
-//vu32 quit_flag;
+vu32 quit_flag;
 vu32 power_flag;
 
 vu32 real_frame_count = 0;
@@ -204,8 +204,7 @@ void init_main()
 
 int exit_callback(int arg1, int arg2, void *common)
 {
-  quit(0);
-//  quit_flag = 1; // TODO
+  quit_flag = 1;
   return 0;
 }
 
@@ -216,7 +215,7 @@ SceKernelCallbackFunction power_callback(int unknown, int powerInfo, void *commo
     power_flag = 1;
 
 #ifdef USE_EXT_MEM
-    if(psp_model == PSP_2000)
+    if((psp_model == PSP_2000) && (gamepak_rom_resume != NULL))
     {
       memcpy(gamepak_rom_resume,(void *)(PSP2K_MEM_TOP + 0x1c00000), 0x400000);
     }
@@ -228,7 +227,7 @@ SceKernelCallbackFunction power_callback(int unknown, int powerInfo, void *commo
     power_flag = 0;
 
 #ifdef USE_EXT_MEM
-    if(psp_model == PSP_2000)
+    if((psp_model == PSP_2000) && (gamepak_rom_resume != NULL))
     {
       memcpy((void *)(PSP2K_MEM_TOP + 0x1c00000),gamepak_rom_resume, 0x400000);
     }
@@ -241,12 +240,28 @@ SceKernelCallbackFunction power_callback(int unknown, int powerInfo, void *commo
 int CallbackThread(SceSize args, void *argp)
 {
   int id;
+  int result;
 
   id = sceKernelCreateCallback("Exit Callback", (void *)exit_callback, NULL);
-  sceKernelRegisterExitCallback(id);
+  if(id < 0)
+    runtime_log_printf("exit callback create failed result=%d", id);
+  else
+  {
+    result = sceKernelRegisterExitCallback(id);
+    if(result < 0)
+      runtime_log_printf("exit callback register failed result=%d", result);
+  }
 
   id = sceKernelCreateCallback("Power Callback", (void *)power_callback, NULL);
-  scePowerRegisterCallback(-1, id); // TODO
+  if(id < 0)
+    runtime_log_printf("power callback create failed result=%d", id);
+  else
+  {
+    // -1 asks the firmware to choose an available callback slot.
+    result = scePowerRegisterCallback(-1, id);
+    if(result < 0)
+      runtime_log_printf("power callback register failed result=%d", result);
+  }
 
   sceKernelSleepThreadCB();
 
@@ -349,7 +364,7 @@ int main(int argc, char *argv[])
       runtime_log_printf("dvemgr loaded");
   }
 
-//  quit_flag = 0;
+  quit_flag = 0;
   power_flag = 0;
   SetupCallbacks();
 
@@ -649,6 +664,12 @@ u32 update_gba()
           frame_ticks++;
 
           sceKernelDelayThread(10);
+
+          if(quit_flag)
+          {
+            runtime_log_printf("quit requested from exit callback");
+            quit(0);
+          }
 
           if(update_input() != 0)
             continue;

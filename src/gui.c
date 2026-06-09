@@ -632,6 +632,12 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
 
   while(return_value == 1)
   {
+    if(quit_flag)
+    {
+      runtime_log_printf("quit requested from exit callback in file browser");
+      quit(0);
+    }
+
     current_file_selection = 0;
     current_file_scroll_value = 0;
     current_dir_selection = 0;
@@ -662,6 +668,12 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
 
     while(current_dir >= 0)
     {
+      if(quit_flag)
+      {
+        runtime_log_printf("quit requested from exit callback while scanning files");
+        quit(0);
+      }
+
       memset(&current_file, 0, sizeof(current_file));
       memset(&fat_dirent, 0, sizeof(fat_dirent));
       fat_dirent.size = sizeof(fat_dirent);
@@ -881,6 +893,12 @@ s32 load_file(char **wildcards, char *result,char *default_dir_name)
   {
     while(repeat)
     {
+      if(quit_flag)
+      {
+        runtime_log_printf("quit requested from exit callback in file browser menu");
+        quit(0);
+      }
+
       gui_action = get_gui_input();
 
       switch(gui_action)
@@ -2160,6 +2178,11 @@ u32 menu(u16 *original_screen)
 
   while(repeat)
   {
+    if(quit_flag)
+    {
+      runtime_log_printf("quit requested from exit callback in menu");
+      menu_quit();
+    }
 
     print_status(0);
     blit_to_screen(original_screen, 240, 160, 230, 40);
@@ -2208,9 +2231,6 @@ u32 menu(u16 *original_screen)
        (unsigned int)current_option->option_type,
        current_option->display_string ? current_option->display_string : "(null)");
     }
-
-//    if (quit_flag == 1)
-//      menu_quit();
 
     switch(gui_action)
     {
