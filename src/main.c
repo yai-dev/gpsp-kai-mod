@@ -568,6 +568,38 @@ u32 into_suspend()
 
 u32 sync_flag = 0;
 
+#ifdef ENABLE_PACING_LOG
+#define PACING_LOG_SAMPLE_FRAMES 60
+
+static void log_pacing_sample(u32 sync_called, u32 sync_flag_before)
+{
+  static u32 sample_frames = 0;
+  static u32 sample_sync_calls = 0;
+  static u32 sample_skipped_draws = 0;
+
+  sample_frames++;
+  if(sync_called)
+    sample_sync_calls++;
+  if(skip_next_frame_flag)
+    sample_skipped_draws++;
+
+  if(sample_frames >= PACING_LOG_SAMPLE_FRAMES)
+  {
+    runtime_log_printf(
+     "pacing sample frames=%u sync_calls=%u skipped_draws=%u video_out=%u interlace=%u frameskip=%u/%u random=%u real=%u virtual=%u vblank=%u left_buffer=%u sync_flag_before=%u",
+     sample_frames, sample_sync_calls, sample_skipped_draws, video_out_mode,
+     g_gpsp_config.screen_interlace, g_game_config.frameskip_type,
+     g_game_config.frameskip_value, g_game_config.random_skip,
+     real_frame_count, virtual_frame_count, vblank_count, left_buffer,
+     sync_flag_before);
+
+    sample_frames = 0;
+    sample_sync_calls = 0;
+    sample_skipped_draws = 0;
+  }
+}
+#endif
+
 #define V_BLANK   (0x01)
 #define H_BLANK   (0x02)
 #define V_COUNTER (0x04)
@@ -686,15 +718,34 @@ u32 update_gba()
 
           vcount = 0;
 
+#ifdef ENABLE_PACING_LOG
+          {
+            u32 sync_called = 0;
+            u32 sync_flag_before = sync_flag;
+#endif
           //TODO Needs tuning
           if((video_out_mode == 0) || (g_gpsp_config.screen_interlace == PROGRESSIVE))
+          {
             synchronize();
+            #ifdef ENABLE_PACING_LOG
+            sync_called = 1;
+            #endif
+          }
           else
           {
             if(sync_flag == 0)
+            {
               synchronize();
+              #ifdef ENABLE_PACING_LOG
+              sync_called = 1;
+              #endif
+            }
             sync_flag ^= 1;
           }
+#ifdef ENABLE_PACING_LOG
+            log_pacing_sample(sync_called, sync_flag_before);
+          }
+#endif
 
           if(!skip_next_frame_flag)
             flip_screen();

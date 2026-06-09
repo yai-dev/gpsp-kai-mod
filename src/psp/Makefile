@@ -60,6 +60,10 @@ ifeq ($(USE_DEBUG), 1)
 CFLAGS          += -DUSE_DEBUG
 endif
 
+ifeq ($(ENABLE_PACING_LOG), 1)
+CFLAGS          += -DENABLE_PACING_LOG
+endif
+
 ifeq ($(USE_ADHOC), 1)
 CFLAGS          += -DUSE_ADHOC
 endif

@@ -89,6 +89,7 @@ Build a local variant by passing Make variables through the Docker wrapper:
 ./scripts/build-docker.sh make USE_C_CORE=1
 ./scripts/build-docker.sh make PSP_LARGE_MEMORY=1
 ./scripts/build-docker.sh make USE_DEBUG=1
+./scripts/build-docker.sh make ENABLE_PACING_LOG=1
 ```
 
 Create a local tar.gz package after a successful build:
