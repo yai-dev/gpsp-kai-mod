@@ -701,8 +701,8 @@
 
 # MSG_A_PAD_MENU_HELP_2
 #Tilt sensor
-!\n\n\n\n
-!Tilt sensor
+!\n\n\n
+!Use the analog stick as tilt sensor input for games that support it.
 
 # MSG_A_PAD_MENU_HELP_3
 #Return to the main menu.
@@ -788,10 +788,6 @@
 #Boot Mode : %s
 !GBA Start : %s
 
-# MSG_MISC_MENU_5
-#Brightness : %d
-!Brightness : %d
-
 # MSG_MISC_MENU_HELP_0
 #Emulate Core
 !\n\n\n\n
@@ -816,11 +812,6 @@
 #Boot Mode
 !\n\n\n\n
 !Choose where the emulated GBA starts. Game Pak is recommended; BIOS requires gba_bios.bin.
-
-# MSG_MISC_MENU_HELP_5
-#Brightness
-!\n\n\n\n
-!Brightness
 
 # MSG_BOOT_MODE_GAME_PAK
 #Game Pak

@@ -699,8 +699,8 @@
 
 # MSG_A_PAD_MENU_HELP_2
 #Tilt sensor
-!\n\n\n\n
-!倾斜传感器
+!\n\n\n
+!将摇杆作为倾斜传感器输入，供支持该功能的游戏使用。
 
 # MSG_A_PAD_MENU_HELP_3
 #Return to the main menu.
@@ -786,10 +786,6 @@
 #Boot Mode : %s
 !GBA 启动: %s
 
-# MSG_MISC_MENU_5
-#Brightness : %d
-!亮度: %d
-
 # MSG_MISC_MENU_HELP_0
 #Emulate Core
 !\n\n\n\n
@@ -814,11 +810,6 @@
 #Boot Mode
 !\n\n\n\n
 !选择模拟的 GBA 从哪里启动。推荐使用游戏卡带；BIOS 需要 gba_bios.bin。
-
-# MSG_MISC_MENU_HELP_5
-#Brightness
-!\n\n\n\n
-!亮度
 
 # MSG_BOOT_MODE_GAME_PAK
 #Game Pak

@@ -30,14 +30,6 @@ Each item includes the local reason inferred from nearby code.
       output, which is timing-sensitive and should be verified on PSP output
       modes.
 
-- [ ] `src/gui.c:1826` - Disabled brightness option.
-      Reason: brightness is still present as a menu option under `#if 0`, so it
-      is either unfinished or intentionally removed without a decision recorded.
-
-- [ ] `src/gui.c:1891` - Tilt sensor / `allocate_sensor` option.
-      Reason: the analog menu exposes a tilt sensor toggle, but there is no
-      visible setup or hardware capability check near the option.
-
 - [ ] `src/sound.c:35` - Sound parameters need tuning.
       Reason: `SAMPLE_COUNT` is fixed at `PSP_AUDIO_SAMPLE_ALIGN(256)`, while
       the comment says the configured sound buffer setting is ignored.
