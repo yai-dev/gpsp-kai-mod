@@ -24,6 +24,8 @@
 #define CHEAT_NAME_LENGTH (40*4)
 #define MAX_CHEATS_PAGE 3
 #define MAX_CHEATS (MAX_CHEATS_PAGE * 10)
+#define MAX_CHEAT_CODE_WORDS 256
+#define MAX_CHEAT_CODE_LINES (MAX_CHEAT_CODE_WORDS / 2)
 
 typedef enum
 {
@@ -38,7 +40,7 @@ typedef struct
 {
   char cheat_name[CHEAT_NAME_LENGTH];
   u32 cheat_active;
-  u32 cheat_codes[256]; /* TODO */
+  u32 cheat_codes[MAX_CHEAT_CODE_WORDS];
   u32 num_cheat_lines;
   cheat_variant_t cheat_variant;
 } cheat_t;

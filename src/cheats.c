@@ -71,6 +71,7 @@ void add_cheats(char *cheats_filename)
   int value = 0;
   u32 num_cheat_lines;
   u32 cheat_name_length;
+  u32 cheat_truncated;
   cheat_variant_t current_cheat_variant;
   char cheat_path[MAX_PATH];
 
@@ -133,6 +134,13 @@ void add_cheats(char *cheats_filename)
 
       if(current_cheat_variant != CHEAT_TYPE_INVALID)
       {
+        if(g_cheats_num >= MAX_CHEATS)
+        {
+          runtime_log_printf("cheats skipped: max cheat entries reached path=%s",
+           cheat_path);
+          break;
+        }
+
         strncpy(g_game_config.cheats_flag[g_cheats_num].cheat_name, name_ptr, CHEAT_NAME_LENGTH - 1);
         g_game_config.cheats_flag[g_cheats_num].cheat_name[CHEAT_NAME_LENGTH - 1] = 0;
         cheat_name_length = strlen(g_game_config.cheats_flag[g_cheats_num].cheat_name);
@@ -153,6 +161,7 @@ void add_cheats(char *cheats_filename)
         g_game_config.cheats_flag[g_cheats_num].cheat_variant = current_cheat_variant;
         cheat_code_ptr = g_game_config.cheats_flag[g_cheats_num].cheat_codes;
         num_cheat_lines = 0;
+        cheat_truncated = 0;
 
         while(fgets(current_line, 256, cheats_file))
         {
@@ -160,6 +169,12 @@ void add_cheats(char *cheats_filename)
               break;
 
           sscanf(current_line, "%08x %08x", &address, &value);
+
+          if(num_cheat_lines >= MAX_CHEAT_CODE_LINES)
+          {
+            cheat_truncated = 1;
+            continue;
+          }
 
           if((current_cheat_variant != CHEAT_TYPE_DIRECT_V1) && (current_cheat_variant != CHEAT_TYPE_DIRECT_V3))
             decrypt_gsa_code(&address, &value, current_cheat_variant);
@@ -172,9 +187,14 @@ void add_cheats(char *cheats_filename)
         }
 
         g_game_config.cheats_flag[g_cheats_num].num_cheat_lines = num_cheat_lines;
+        if(cheat_truncated)
+        {
+          runtime_log_printf("cheat truncated name=%s max_lines=%u path=%s",
+           g_game_config.cheats_flag[g_cheats_num].cheat_name,
+           (unsigned int)MAX_CHEAT_CODE_LINES, cheat_path);
+        }
 
         g_cheats_num++;
-        if (g_cheats_num == MAX_CHEATS) break;
       }
     }
 

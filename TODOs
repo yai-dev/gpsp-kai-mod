@@ -3,10 +3,6 @@
 This file only lists TODO comments currently present in source and header files.
 Each item includes the local reason inferred from nearby code.
 
-- [ ] `include/cheats.h:41` - `cheat_codes[256]`.
-      Reason: each cheat stores code words in a fixed-size array, but the limit
-      is undocumented and not tied to parser validation.
-
 - [ ] `include/main.h:78` - Timer counter handling needs review.
       Reason: timer reload behavior differs between hardware semantics and the
       emulator's shifted internal representation.
