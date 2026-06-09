@@ -2650,48 +2650,12 @@ s32 load_game_config(char *gamepak_title, char *gamepak_code, char *gamepak_make
 }
 
 #define LOAD_ON_MEMORY -1
-#define LOAD_ON_RAW_FAT -2
 
 s32 load_gamepak_raw(char *name)
 {
   FILE_ID gamepak_file;
 
   chdir(rom_path);
-  if(raw_fat_selected_file_matches(rom_path, name))
-  {
-    u32 gamepak_size = raw_fat_selected_file_size();
-    runtime_log_printf("load_gamepak_raw raw_fat name=%s size=%u buffer_size=%u",
-     name, gamepak_size, gamepak_ram_buffer_size);
-
-    if(gamepak_size <= gamepak_ram_buffer_size)
-    {
-      if(raw_fat_read_selected_file(0, gamepak_rom, gamepak_size) < 0)
-      {
-        runtime_log_printf("load_gamepak_raw raw_fat read full failed name=%s", name);
-        chdir(main_path);
-        return -1;
-      }
-
-      gamepak_file_large = LOAD_ON_MEMORY;
-    }
-    else
-    {
-      if(raw_fat_read_selected_file(0, gamepak_rom, 0x100) < 0)
-      {
-        runtime_log_printf("load_gamepak_raw raw_fat read header failed name=%s", name);
-        chdir(main_path);
-        return -1;
-      }
-
-      gamepak_file_large = LOAD_ON_RAW_FAT;
-    }
-
-    chdir(main_path);
-    runtime_log_printf("load_gamepak_raw raw_fat success name=%s size=%u",
-     name, gamepak_size);
-    return gamepak_size;
-  }
-
   runtime_log_printf("load_gamepak_raw open name=%s rom_path=%s", name, rom_path);
   FILE_OPEN(gamepak_file, name, READ);
 
@@ -3545,16 +3509,8 @@ u8 *load_gamepak_page(u32 physical_index)
 
 //  FILE_OPEN(gamepak_file_large, gamepak_filename_full_path, READ);
 
-  if(gamepak_file_large == LOAD_ON_RAW_FAT)
-  {
-    raw_fat_read_selected_file(physical_index * (32 * 1024), swap_location,
-     (32 * 1024));
-  }
-  else
-  {
-    FILE_SEEK(gamepak_file_large, physical_index * (32 * 1024), SEEK_SET);
-    FILE_READ(gamepak_file_large, swap_location, (32 * 1024));
-  }
+  FILE_SEEK(gamepak_file_large, physical_index * (32 * 1024), SEEK_SET);
+  FILE_READ(gamepak_file_large, swap_location, (32 * 1024));
 
 //  FILE_CLOSE(gamepak_file_large);
 

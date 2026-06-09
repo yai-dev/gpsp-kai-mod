@@ -128,7 +128,7 @@ cfg/
 font/
 GBA/BIOS/
 GBA/CHT/
-GBA/CFG/
+GBA/CFG/rom_names.txt
 GBA/ROM/
 GBA/SAV/
 GBA/SS/
@@ -137,3 +137,10 @@ game_config.txt
 
 The emulator expects `gba_bios.bin` in `GBA/BIOS/` at runtime. Do not commit
 that file.
+
+`GBA/CFG/rom_names.txt` is optional at runtime. Use it when a ROM needs a
+non-ASCII menu name while keeping the actual ROM filename ASCII-safe:
+
+```text
+ascii_filename.gba=UTF-8 display name
+```

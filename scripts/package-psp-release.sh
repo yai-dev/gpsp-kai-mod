@@ -24,10 +24,10 @@ required_paths=(
   "systembutton.prx"
   "dvemgr.prx"
   "homehook.prx"
-  "rawfatms.prx"
   "game_config.txt"
   "cfg"
   "font"
+  "GBA/CFG/rom_names.txt"
 )
 
 for path in "${required_paths[@]}"; do
@@ -55,7 +55,6 @@ cp "${dist_dir}/EBOOT.PBP" "${package_root}/"
 cp "${dist_dir}/systembutton.prx" "${package_root}/"
 cp "${dist_dir}/dvemgr.prx" "${package_root}/"
 cp "${dist_dir}/homehook.prx" "${package_root}/"
-cp "${dist_dir}/rawfatms.prx" "${package_root}/"
 cp "${dist_dir}/game_config.txt" "${package_root}/"
 cp -R "${dist_dir}/cfg" "${package_root}/cfg"
 cp -R "${dist_dir}/font" "${package_root}/font"
@@ -66,6 +65,7 @@ mkdir -p \
   "${package_root}/GBA/SS" \
   "${package_root}/GBA/CHT" \
   "${package_root}/GBA/BIOS"
+cp "${dist_dir}/GBA/CFG/rom_names.txt" "${package_root}/GBA/CFG/rom_names.txt"
 cp "${repo_root}/README.md" "${package_root}/"
 cp "${repo_root}/LICENSE" "${package_root}/"
 cp "${repo_root}/CHANGELOG.md" "${package_root}/"

@@ -16,6 +16,7 @@ PRX_DIR       := $(PSP_MAKE_DIR)/prx
 PACKAGE_CFG_DIR     := $(PROJECT_ROOT)/config/runtime/cfg
 PACKAGE_FONT_DIR    := $(PROJECT_ROOT)/assets/runtime/font
 PACKAGE_ASSET_FILES := $(PROJECT_ROOT)/config/runtime/game_config.txt
+ROM_NAME_INDEX_FILE := $(PROJECT_ROOT)/config/runtime/rom_names.txt
 RUNTIME_DIRS        := GBA/ROM GBA/SAV GBA/CFG GBA/SS GBA/CHT GBA/BIOS
 
 .PHONY: all clean eboot main package package-assets package_assets prx \
@@ -47,6 +48,7 @@ package-assets package_assets:
 	cp -R $(PACKAGE_FONT_DIR) $(DIST_DIR)/font
 	cp $(PACKAGE_ASSET_FILES) $(DIST_DIR)/
 	@for dir in $(RUNTIME_DIRS); do mkdir -p "$(DIST_DIR)/$$dir"; done
+	cp $(ROM_NAME_INDEX_FILE) $(DIST_DIR)/GBA/CFG/rom_names.txt
 
 systembuttons_prx:
 	$(MAKE) -C $(PRX_DIR)/systembuttons_prx \

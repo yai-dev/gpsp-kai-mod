@@ -348,11 +348,6 @@ int main(int argc, char *argv[])
     g_use_home = 0;
   runtime_log_printf("homehook enabled=%u", g_use_home);
 
-  if(pspSdkLoadStartModule("rawfatms.prx", PSP_MEMORY_PARTITION_KERNEL) < 0)
-    runtime_log_printf("rawfatms load failed");
-  else
-    runtime_log_printf("rawfatms loaded");
-
   if(psp_model == PSP_2000)
   {
     if(pspSdkLoadStartModule("dvemgr.prx", PSP_MEMORY_PARTITION_KERNEL) < 0)

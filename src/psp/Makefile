@@ -25,7 +25,7 @@ PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/bg_480x272.png
 
 OBJ_NAMES       = main.o cpu_common.o cpu_asm.o cpu_c.o video.o memory.o sound.o input.o gu.o
 OBJ_NAMES      += gui.o zip.o cheats.o mips_stub.o fbm_print.o bios.o draw.o video_setting.o
-OBJ_NAMES      += pspDveManager.o homehook.o rawfatms.o unicode.o runtime_log.o raw_fat.o
+OBJ_NAMES      += pspDveManager.o homehook.o unicode.o runtime_log.o
 
 ifeq ($(USE_ADHOC), 1)
 OBJ_NAMES      += adhoc.o
@@ -51,8 +51,6 @@ CFLAGS          += -DPROJECT_VERSION=\"${PROJECT_VERSION}\"
 CFLAGS          += -DPROJECT_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
 CFLAGS          += -DPROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
 CFLAGS          += -DPROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH}
-CFLAGS          += -DENABLE_RAW_FAT_BROWSER
-
 ifeq ($(USE_DEBUG), 1)
 CFLAGS          += -DUSE_DEBUG
 endif
@@ -99,15 +97,11 @@ include ${PSPSDK}/lib/build.mak
 
 HOMEHOOK_STUB = $(GENERATED_DIR)/homehook.S
 HOMEHOOK_HEADER = $(GENERATED_DIR)/homehook.h
-RAWFATMS_STUB = $(GENERATED_DIR)/rawfatms.S
-RAWFATMS_HEADER = $(GENERATED_DIR)/rawfatms.h
 PRX_FILES = $(PRX_OUT_DIR)/systembutton.prx \
             $(PRX_OUT_DIR)/dvemgr.prx \
-            $(PRX_OUT_DIR)/homehook.prx \
-            $(PRX_OUT_DIR)/rawfatms.prx
+            $(PRX_OUT_DIR)/homehook.prx
 
-EXTRA_CLEAN += $(PRX_FILES) $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER) \
-               $(RAWFATMS_STUB) $(RAWFATMS_HEADER)
+EXTRA_CLEAN += $(PRX_FILES) $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER)
 
 CFLAGS += -I$(INCLUDE_DIR) -I$(GENERATED_DIR)
 
@@ -121,12 +115,10 @@ COMMON_FILE       = $(INCLUDE_DIR)/common.h \
                                  $(INCLUDE_DIR)/main.h \
                                  $(INCLUDE_DIR)/gui.h \
                                  $(INCLUDE_DIR)/runtime_log.h \
-                                 $(INCLUDE_DIR)/raw_fat.h \
                                  $(INCLUDE_DIR)/zip.h \
                                  $(INCLUDE_DIR)/cheats.h \
                                  $(INCLUDE_DIR)/unicode.h \
                                  $(INCLUDE_DIR)/dvemgr.h \
-                                 $(RAWFATMS_HEADER) \
                                  $(HOMEHOOK_HEADER)
 
 ifeq ($(USE_ADHOC), 1)
@@ -157,8 +149,6 @@ $(BUILD_OUT_DIR)/pspDveManager.o : $(SRC_DIR)/pspDveManager.S
 $(BUILD_OUT_DIR)/video_setting.o	: ${COMMON_FILE} $(SRC_DIR)/video_setting.c
 $(BUILD_OUT_DIR)/unicode.o		: ${COMMON_FILE} $(SRC_DIR)/unicode.c
 $(BUILD_OUT_DIR)/runtime_log.o	: ${COMMON_FILE} $(SRC_DIR)/runtime_log.c $(INCLUDE_DIR)/runtime_log.h
-$(BUILD_OUT_DIR)/raw_fat.o		: ${COMMON_FILE} $(SRC_DIR)/raw_fat.c $(INCLUDE_DIR)/raw_fat.h $(RAWFATMS_HEADER)
-
 ifeq ($(USE_ADHOC), 1)
 $(BUILD_OUT_DIR)/adhoc.o		: ${COMMON_FILE} $(SRC_DIR)/adhoc.c $(INCLUDE_DIR)/adhoc.h
 endif
@@ -185,21 +175,7 @@ $(PRX_OUT_DIR)/homehook.prx $(HOMEHOOK_STUB) $(HOMEHOOK_HEADER):
 		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
 		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
 
-$(PRX_OUT_DIR)/rawfatms.prx $(RAWFATMS_STUB) $(RAWFATMS_HEADER): \
-	$(PRX_SOURCE_DIR)/rawfatms_prx/main.c \
-	$(PRX_SOURCE_DIR)/rawfatms_prx/rawfatms.h \
-	$(PRX_SOURCE_DIR)/rawfatms_prx/rawfatms.exp \
-	$(PRX_SOURCE_DIR)/rawfatms_prx/Makefile
-	$(MAKE) -C $(PRX_SOURCE_DIR)/rawfatms_prx \
-		PROJECT_ROOT=$(abspath $(PROJECT_ROOT)) \
-		GENERATED_DIR=$(abspath $(GENERATED_DIR)) \
-		PRX_OUT_DIR=$(abspath $(PRX_OUT_DIR))
-
 $(BUILD_OUT_DIR)/homehook.o: $(HOMEHOOK_STUB) | $(BUILD_OUT_DIR)
-	@echo Assembling $<...
-	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
-
-$(BUILD_OUT_DIR)/rawfatms.o: $(RAWFATMS_STUB) | $(BUILD_OUT_DIR)
 	@echo Assembling $<...
 	@$(CC) $(CDEFS) $(CFLAGS) -c $< -o$@
 

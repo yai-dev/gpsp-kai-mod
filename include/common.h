@@ -238,7 +238,6 @@ u64 dbg_time_2;
 #include "gu.h"
 #include "unicode.h"
 #include "runtime_log.h"
-#include "raw_fat.h"
 
 #ifdef USE_ADHOC
 #include "adhoc.h"

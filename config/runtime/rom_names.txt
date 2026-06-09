@@ -1,0 +1,6 @@
+# ROM display names.
+# Keep actual ROM filenames ASCII-safe, then map them to UTF-8 display names.
+#
+# Example:
+# zelda_minish_cap.gba=The Legend of Zelda - The Minish Cap
+# zelda_minish_cap_cn.gba=塞尔达传说 - 缩小帽

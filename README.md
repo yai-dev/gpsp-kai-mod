@@ -28,7 +28,7 @@ cfg/
 font/
 GBA/BIOS/
 GBA/CHT/
-GBA/CFG/
+GBA/CFG/rom_names.txt
 GBA/ROM/
 GBA/SAV/
 GBA/SS/
@@ -38,6 +38,16 @@ game_config.txt
 Copy those files to `ms0:/PSP/GAME/gpsp-kai-mod/`. The emulator also needs a
 legally sourced `gba_bios.bin` in `GBA/BIOS/`. That file is not part of this
 repository.
+
+ROM files should use ASCII-safe filenames. To show a friendlier name in the ROM
+browser, add a UTF-8 mapping to `GBA/CFG/rom_names.txt`:
+
+```text
+zelda_minish_cap_cn.gba=塞尔达传说 - 缩小帽
+```
+
+The left side is the actual filename opened by the PSP filesystem. The right
+side is only used as the menu display name.
 
 GitHub release builds publish tar.gz packages named like:
 
