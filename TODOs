@@ -17,10 +17,6 @@ Each item includes the local reason inferred from nearby code.
       indexes to `gbc_sound_buffer_index`; the timing and drift behavior need
       verification.
 
-- [ ] `src/input.c:415` - `TODO:GEN-B`.
-      Reason: the HOME button initialization path appears generated or ported
-      from older code and lacks an explanation of what `GEN-B` means.
-
 - [ ] `src/main.c:689` - Needs tuning.
       Reason: synchronization is skipped every other frame for interlaced video
       output, which is timing-sensitive and should be verified on PSP output

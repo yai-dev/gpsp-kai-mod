@@ -412,7 +412,9 @@ void init_input()
   int button_swap;
   sceCtrlSetSamplingCycle(0);
   sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-// TODO:GEN-B
+
+  // The homehook PRX reads HOME through kernel controller APIs, which are
+  // selected by firmware version during initialization.
   if (g_use_home == 1)
     initHomeButton(sceKernelDevkitVersion());
   tilt_sensor_x = 0x800;
