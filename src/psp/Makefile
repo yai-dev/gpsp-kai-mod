@@ -72,7 +72,15 @@ ifeq ($(USE_C_CORE), 1)
 CFLAGS          += -DUSE_C_CORE
 endif
 
-ifeq ($(PSP_LARGE_MEMORY), 0)
+ifneq ($(origin PSP_LARGE_MEMORY), undefined)
+ifeq ($(PSP_LARGE_MEMORY), 1)
+USE_EXT_MEM = 0
+else
+USE_EXT_MEM = 1
+endif
+endif
+
+ifeq ($(USE_EXT_MEM), 1)
 CFLAGS          += -DUSE_EXT_MEM
 endif
 

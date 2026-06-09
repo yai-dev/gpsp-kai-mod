@@ -23,27 +23,27 @@ jobs:
           - variant: default
             use_adhoc: "0"
             use_c_core: "0"
-            psp_large_memory: "0"
+            use_ext_mem: "1"
             use_debug: "0"
           - variant: adhoc
             use_adhoc: "1"
             use_c_core: "0"
-            psp_large_memory: "0"
+            use_ext_mem: "1"
             use_debug: "0"
           - variant: c-core
             use_adhoc: "0"
             use_c_core: "1"
-            psp_large_memory: "0"
+            use_ext_mem: "1"
             use_debug: "0"
           - variant: no-extmem
             use_adhoc: "0"
             use_c_core: "0"
-            psp_large_memory: "1"
+            use_ext_mem: "0"
             use_debug: "0"
           - variant: debug
             use_adhoc: "0"
             use_c_core: "0"
-            psp_large_memory: "0"
+            use_ext_mem: "1"
             use_debug: "1"
 
     steps:
@@ -71,7 +71,7 @@ jobs:
           ./scripts/build-docker.sh make
           USE_ADHOC=${{ matrix.use_adhoc }}
           USE_C_CORE=${{ matrix.use_c_core }}
-          PSP_LARGE_MEMORY=${{ matrix.psp_large_memory }}
+          USE_EXT_MEM=${{ matrix.use_ext_mem }}
           USE_DEBUG=${{ matrix.use_debug }}
 
       - name: Package release archive

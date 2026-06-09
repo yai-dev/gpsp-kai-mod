@@ -8,7 +8,7 @@ USE_DEBUG = 0
 USE_ADHOC = 0
 
 # Use the extra 32 MB memory area on supported PSP models.
-PSP_LARGE_MEMORY = 0
+USE_EXT_MEM = 1
 
 # Use the C implementation of the ARM CPU core.
 USE_C_CORE = 0

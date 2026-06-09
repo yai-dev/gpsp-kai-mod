@@ -87,7 +87,7 @@ Build a local variant by passing Make variables through the Docker wrapper:
 ```sh
 ./scripts/build-docker.sh make USE_ADHOC=1
 ./scripts/build-docker.sh make USE_C_CORE=1
-./scripts/build-docker.sh make PSP_LARGE_MEMORY=1
+./scripts/build-docker.sh make USE_EXT_MEM=0
 ./scripts/build-docker.sh make USE_DEBUG=1
 ./scripts/build-docker.sh make ENABLE_PACING_LOG=1
 ```
