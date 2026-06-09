@@ -20,11 +20,8 @@ SRC_DIR        ?= $(PROJECT_ROOT)/src
 INCLUDE_DIR    ?= $(PROJECT_ROOT)/include
 PRX_SOURCE_DIR ?= $(CURDIR)/prx
 
-PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/up_gbsp_kai_logo01_trim.png
-#PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/icon1.png
-# Keep this disabled because the text does not render correctly.
-PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/up_gbsp_kai_launch01_s.png
-#PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/pic1.png
+PSP_EBOOT_ICON  = $(PROJECT_ROOT)/assets/eboot/logo_144x80.png
+PSP_EBOOT_PIC1  = $(PROJECT_ROOT)/assets/eboot/bg_480x272.png
 
 OBJ_NAMES       = main.o cpu_common.o cpu_asm.o cpu_c.o video.o memory.o sound.o input.o gu.o
 OBJ_NAMES      += gui.o zip.o cheats.o mips_stub.o fbm_print.o bios.o draw.o video_setting.o
